@@ -69,6 +69,7 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 | Route | Who | Purpose |
 |---|---|---|
 | `/login` | — | Google OAuth, role tabs |
+| `/sobre` | — | Página pública (sem login): o que é o sistema, ciclo de aplicação→recomendação→reaplicação, os 6 construtos (lidos de `ALL_CONSTRUCTS`), dados/privacidade e a pesquisa. Linkada a partir de `/login` |
 | `/auth/callback` | — | OAuth code exchange, profile/role/token upsert, roster reconciliation |
 | `/aluno/questionario` | aluno | Fill the 44-item MSLQ |
 | `/aluno/historico` | aluno | Radar + evolution charts, `ApplicationsComparison`, past applications |

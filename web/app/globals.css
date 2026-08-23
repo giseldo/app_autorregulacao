@@ -886,6 +886,111 @@ textarea.form-control {
   border-radius: 3px;
 }
 
+/* Página pública /sobre — acessível sem login (ver PUBLIC_PATHS em proxy.ts). */
+.sobre-page {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 40px 20px 60px;
+}
+.sobre-container {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.sobre-hero {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.sobre-hero h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.sobre-hero p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.sobre-text {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.sobre-text + .sobre-text {
+  margin-top: 12px;
+}
+.sobre-text code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+.sobre-steps {
+  list-style: none;
+  counter-reset: sobre-step;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sobre-steps li {
+  counter-increment: sobre-step;
+  position: relative;
+  padding-left: 38px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.sobre-steps li::before {
+  content: counter(sobre-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sobre-constructs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sobre-constructs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sobre-construct-icon {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.sobre-construct-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sobre-construct-help {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 2px;
+}
+.sobre-footer {
+  text-align: center;
+  margin-top: 32px;
+}
+.sobre-footer .btn {
+  display: inline-flex;
+  width: auto;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
 @media (max-width: 900px) {
   .sidebar {
     width: 100%;
@@ -900,5 +1005,8 @@ textarea.form-control {
   .grid-3,
   .grid-4 {
     grid-template-columns: 1fr;
+  }
+  .sobre-page {
+    padding: 24px 16px 40px;
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { STUDENT_SCOPES, TEACHER_SCOPES } from "@/lib/google/scopes";
 
@@ -78,6 +79,11 @@ export default function LoginPage() {
         </button>
 
         <p style={{ textAlign: "center", marginTop: 14, fontSize: 11, color: "var(--text-muted)" }}>
+          <Link href="/sobre" style={{ color: "var(--primary)", fontWeight: 600 }}>
+            Sobre o sistema
+          </Link>
+        </p>
+        <p style={{ textAlign: "center", marginTop: 6, fontSize: 11, color: "var(--text-muted)" }}>
           Baseado na proposta de tese de Alana Neo · UFCG
         </p>
       </div>
