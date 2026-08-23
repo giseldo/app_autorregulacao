@@ -6,6 +6,8 @@ import { ALL_CONSTRUCTS, scoreConstructs, statusFor } from "@/lib/mslq";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { ApplicationsComparison, type ScoredApplication } from "@/components/ApplicationsComparison";
+import { getGoalsForStudent } from "@/lib/goals";
+import { constructDef } from "@/lib/mslq";
 import { PrePosComparison } from "@/components/PrePosComparison";
 import type { MslqApplication, Recommendation } from "@/lib/supabase/types";
 
@@ -97,6 +99,11 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
     return { application, scores: scoreConstructs(questions ?? [], answersMap) };
   });
 
+  // Metas e check-ins do aluno: o dado de aderência (ele fez alguma coisa?),
+  // que é o que falta para interpretar uma mudança no pré × pós. Só existe
+  // para quem já logou no app.
+  const metas = student.id ? await getGoalsForStudent(student.id) : [];
+
   return (
     <>
       <div className="page-header flex justify-between items-center">
@@ -173,6 +180,51 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
               </div>
 
               <ApplicationsComparison studentId={student.id} rosterEmail={rosterEmail} scoresByApplication={scoresByApplication} />
+
+              <div className="card mb-4">
+                <div className="card-header">
+                  <h3>Metas de estudo</h3>
+                  <span className="text-xs text-muted">{metas.length} meta(s)</span>
+                </div>
+                <div className="card-body">
+                  {metas.length === 0 ? (
+                    <p className="text-sm text-muted">
+                      Este aluno ainda não definiu metas. Ele cria as próprias metas em{" "}
+                      <strong>Minhas Metas</strong>, a partir de uma sugestão recebida ou por conta própria — os
+                      check-ins dele são o registro de que a recomendação virou (ou não) ação.
+                    </p>
+                  ) : (
+                    metas.map(({ goal, checkins, aderencia }) => {
+                      const def = goal.constructo ? constructDef(goal.constructo) : undefined;
+                      return (
+                        <div className="construct-item" key={goal.id}>
+                          <div className="construct-header">
+                            <span className="construct-name">{goal.titulo}</span>
+                            <span className="construct-desc">
+                              {goal.status === "ativa"
+                                ? "em andamento"
+                                : goal.status === "concluida"
+                                  ? "concluída"
+                                  : "encerrada"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 mt-3" style={{ flexWrap: "wrap" }}>
+                            {def && (
+                              <span className="rec-tag">
+                                {def.icon} {def.label}
+                              </span>
+                            )}
+                            <span className="text-xs text-muted">
+                              {checkins.length} registro(s)
+                              {aderencia != null ? ` · cumpriu ${Math.round(aderencia * 100)}%` : ""}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
 
               <div className="card mb-4">
                 <div className="card-header">

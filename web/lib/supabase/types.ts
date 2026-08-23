@@ -84,6 +84,31 @@ export type ApplicationRound = {
   created_at: string;
 };
 
+export type GoalStatus = "ativa" | "concluida" | "abandonada";
+
+export type StudyGoal = {
+  id: string;
+  student_id: string;
+  course_id: string | null;
+  /** Recomendação que originou a meta, quando ela nasce de uma sugestão recebida. */
+  recommendation_id: string | null;
+  constructo: string | null;
+  titulo: string;
+  detalhe: string | null;
+  prazo: string | null;
+  status: GoalStatus;
+  created_at: string;
+  closed_at: string | null;
+};
+
+export type GoalCheckin = {
+  id: string;
+  goal_id: string;
+  cumpriu: boolean;
+  comentario: string | null;
+  created_at: string;
+};
+
 export type Consent = {
   profile_id: string;
   versao: string;
@@ -175,6 +200,8 @@ export type Database = {
       >;
       mslq_answers: Table<MslqAnswer, MslqAnswer>;
       consents: Table<Consent, Partial<Consent> & { profile_id: string; versao: string }>;
+      study_goals: Table<StudyGoal, Partial<StudyGoal> & { student_id: string; titulo: string }>;
+      goal_checkins: Table<GoalCheckin, Partial<GoalCheckin> & { goal_id: string; cumpriu: boolean }>;
       recommendation_templates: Table<RecommendationTemplate, RecommendationTemplate>;
       recommendation_template_constructs: Table<RecommendationTemplateConstruct, RecommendationTemplateConstruct>;
       recommendations: Table<

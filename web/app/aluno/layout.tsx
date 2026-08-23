@@ -19,6 +19,7 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
     { href: "/aluno/questionario", icon: "📝", label: "Responder Questionário" },
     { href: "/aluno/historico", icon: "📈", label: "Meu Histórico" },
     { href: "/aluno/sugestoes", icon: "💡", label: "Sugestões", badge: unread || undefined },
+    { href: "/aluno/metas", icon: "🎯", label: "Minhas Metas" },
     { href: "/aluno/perfil", icon: "⚙️", label: "Meu Perfil" },
   ];
 

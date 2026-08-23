@@ -40,6 +40,8 @@ GROQ_API_KEY=
 
 **Automatic tips (real, scheduled).** [lib/autoTip.ts](web/lib/autoTip.ts) `runAutoTipForCourse()` looks at each enrolled student's most recent application, finds their lowest-scoring construct below the course's `limite`, and sends the matching `recommendation_templates` entry (`recommendations.auto = true`) — skipping a student/construct pair that already got an auto tip in the last 7 days. [app/api/cron/auto-tip/route.ts](web/app/api/cron/auto-tip/route.ts) runs this for every course, called weekly by Vercel Cron ([vercel.json](web/vercel.json), Mondays 08:00) and gated by a `CRON_SECRET` env var (Vercel injects it as `Authorization: Bearer $CRON_SECRET` automatically once the env var exists). The professor can also trigger it on-demand for their active course from `/professor/configuracoes` (`runAutoTipNow` in [app/actions/professor.ts](web/app/actions/professor.ts), via `AutoTipRunButton.tsx`). The old fixed-message test button (`sendAutoTip`/`AutoTipTestButton.tsx`) is kept separately, only to smoke-test Classroom publishing.
 
+**Metas de estudo.** `study_goals` + `goal_checkins` ([0013](web/supabase/migrations/0013_study_goals.sql)) fecham o ciclo planejar → executar → refletir: o aluno cria a meta em `/aluno/metas` (opcionalmente ligada a uma recomendação recebida) e registra check-ins de "cumpri / não consegui". A proporção de check-ins cumpridos é a **aderência** — o dado que faltava para interpretar uma mudança no pré × pós, já que até aqui o app media se o construto mudou, mas não se o aluno chegou a fazer algo. A meta é do aluno: o professor lê (`is_teacher_of_student`, seção em `/professor/alunos/[id]`) e não escreve.
+
 **Consentimento (TCLE).** `consents` ([0012](web/supabase/migrations/0012_consents.sql)) guarda profile_id + versão + data. [lib/consent.ts](web/lib/consent.ts) tem o texto e o `TCLE_VERSAO` em vigor — **subir a versão faz todo mundo consentir de novo**, que é o comportamento correto quando o texto muda. O questionário do aluno só renderiza o formulário depois do aceite, e `submitMslqApplication` confere de novo antes de gravar. O texto atual é operacional e genérico de propósito: substitua pelo TCLE aprovado pelo CEP antes de a coleta valer como dado de pesquisa, sem inventar número de CAAE. Não há policy de update/delete — consentimento registrado não se edita.
 
 **Rodadas de aplicação.** `application_rounds` ([0011](web/supabase/migrations/0011_application_rounds.sql)) é a janela de coleta que o professor abre em `/professor/rodadas`: enquanto ela está aberta, `submitMslqApplication` marca a resposta com `round` ('pre'/'pos'/'extra') **e** `round_id`, que é o que faz o questionário respondido dentro do app entrar na análise pré × pós (antes disso só a importação de planilha preenchia `round`). Fora de uma rodada o aluno ainda responde, só não fica marcado. A rodada é lida no servidor a partir da matrícula do aluno ([lib/rounds.ts](web/lib/rounds.ts)), nunca vem do formulário, e só pode haver uma aberta por turma. Os campos de rodada são adicionados ao INSERT condicionalmente, de propósito: num banco sem a 0011 aplicada, `getOpenRoundForStudent` devolve null e o envio continua funcionando como antes.
@@ -48,7 +50,7 @@ GROQ_API_KEY=
 
 **Export.** `/api/professor/export?course_id=` (professor-only, verifies the course belongs to the caller) streams an `.xlsx` with two sheets — per-student construct scores (+ pré/pós averages) and raw recommendation-evaluation rows — built with the `xlsx` package already used for import. Linked from `/professor/alunos` and `/professor/dashboard-consolidado`.
 
-Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/migrations/) — run them against a Supabase project (SQL editor or `supabase db push`) in file order (`0001` → `0012`) before first use.
+Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/migrations/) — run them against a Supabase project (SQL editor or `supabase db push`) in file order (`0001` → `0013`) before first use.
 
 ## Architecture (web/)
 
@@ -84,6 +86,7 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 | `/professor/dashboard` | professor | Class KPIs, radar, at-risk list |
 | `/professor/alunos`, `/professor/alunos/[id]` | professor | Full roster table / one student's detail (mirrors the aluno histórico view) |
 | `/professor/enviar-sugestao` | professor | Compose a recommendation from a template or free text |
+| `/aluno/metas` | aluno | Criar metas de estudo e registrar check-ins de aderência |
 | `/professor/rodadas` | professor | Abrir/fechar rodada de aplicação, ver quem já respondeu |
 | `/aluno/perfil`, `/professor/configuracoes` | ambos | Trocar o próprio papel aluno ↔ professor |
 
