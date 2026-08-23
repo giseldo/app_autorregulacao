@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { scoreConstructs, ALL_CONSTRUCTS } from "@/lib/mslq";
+import { scoreConstructs, instrumentReliability, ALL_CONSTRUCTS } from "@/lib/mslq";
 import { cronbachAlpha, median } from "@/lib/stats";
 import type { Profile, MslqApplication, MslqQuestion, Course, MslqRound } from "@/lib/supabase/types";
 
@@ -254,9 +254,13 @@ export async function getRecommendationEvaluationsRaw(courseId: string): Promise
   });
 }
 
-export async function getCourseOverview(
-  courseId: string
-): Promise<{ students: StudentOverview[]; questions: MslqQuestion[] }> {
+export async function getCourseOverview(courseId: string): Promise<{
+  students: StudentOverview[];
+  questions: MslqQuestion[];
+  /** Consistência interna do instrumento nesta turma, calculada a partir das
+   * mesmas respostas já carregadas aqui (não custa nenhuma query a mais). */
+  reliability: ReturnType<typeof instrumentReliability>;
+}> {
   const supabase = await createClient();
 
   const [{ data: enrollments }, { data: questions }, { data: roster }] = await Promise.all([
@@ -330,5 +334,19 @@ export async function getCourseOverview(
 
   const all = [...overview, ...pending, ...unmatched].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-  return { students: all, questions: questions ?? [] };
+  // Uma linha por aplicação (id_questao → valor) para o alfa de Cronbach:
+  // todas as aplicações da turma entram, de qualquer rodada, porque o que se
+  // mede aqui é a confiabilidade do instrumento, não a evolução do aluno.
+  const responsesByApplication = new Map<string, Record<string, number>>();
+  for (const a of answers ?? []) {
+    const row = responsesByApplication.get(a.application_id) ?? {};
+    row[a.id_questao] = a.valor;
+    responsesByApplication.set(a.application_id, row);
+  }
+
+  return {
+    students: all,
+    questions: questions ?? [],
+    reliability: instrumentReliability(questions ?? [], [...responsesByApplication.values()]),
+  };
 }

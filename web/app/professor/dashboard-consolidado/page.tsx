@@ -16,6 +16,15 @@ function avg(values: (number | null | undefined)[]): number {
 }
 
 
+/** Faixas usuais de leitura do alfa de Cronbach. */
+function alphaLabel(a: number): string {
+  if (a >= 0.9) return "excelente";
+  if (a >= 0.8) return "bom";
+  if (a >= 0.7) return "aceitável";
+  if (a >= 0.6) return "questionável";
+  return "baixo";
+}
+
 function fmtP(p: number): string {
   return p < 0.001 ? "< 0,001" : p.toFixed(3).replace(".", ",");
 }
@@ -54,7 +63,7 @@ export default async function DashboardConsolidadoPage() {
     );
   }
 
-  const [{ students }, recs, evalSummary] = await Promise.all([
+  const [{ students, reliability }, recs, evalSummary] = await Promise.all([
     getCourseOverview(course.id),
     getRecommendationsSummary(course.id),
     getRecommendationEvaluationSummary(course.id),
@@ -344,6 +353,85 @@ export default async function DashboardConsolidadoPage() {
                 que deve ser lido como resultado: já corrige os {ALL_CONSTRUCTS.length} testes feitos na mesma
                 amostra. O Wilcoxon usa aproximação normal — com menos de 10 pares, trate-o como indicativo.
                 &quot;—&quot; aparece quando não há variação nas diferenças (nada a testar).
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Confiabilidade do instrumento nesta turma</h3>
+          <span className="text-xs text-muted">
+            α de Cronbach · {reliability.overall.n} aplicação(ões) completa(s)
+          </span>
+        </div>
+        <div className="card-body">
+          {reliability.overall.n < 2 ? (
+            <p className="text-sm text-muted">
+              São necessárias pelo menos 2 aplicações completas para calcular a consistência interna.
+            </p>
+          ) : (
+            <>
+              <div style={{ overflowX: "auto" }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Construto</th>
+                      <th>Itens</th>
+                      <th>Aplicações</th>
+                      <th>α</th>
+                      <th>Leitura</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reliability.byConstruct.map((c) => (
+                      <tr key={c.constructo}>
+                        <td>
+                          {c.icon} {c.label}
+                        </td>
+                        <td>{c.itens}</td>
+                        <td>{c.n}</td>
+                        <td>
+                          {c.alpha != null ? (
+                            <span
+                              className={`mini-badge score-badge ${c.alpha >= 0.7 ? "score-high" : "score-low"}`}
+                            >
+                              {c.alpha.toFixed(3)}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="text-muted">{c.alpha != null ? alphaLabel(c.alpha) : "sem dado"}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td>
+                        <strong>Instrumento completo</strong>
+                      </td>
+                      <td>
+                        <strong>{reliability.overall.itens}</strong>
+                      </td>
+                      <td>
+                        <strong>{reliability.overall.n}</strong>
+                      </td>
+                      <td>
+                        <strong>
+                          {reliability.overall.alpha != null ? reliability.overall.alpha.toFixed(3) : "—"}
+                        </strong>
+                      </td>
+                      <td className="text-muted">
+                        {reliability.overall.alpha != null ? alphaLabel(reliability.overall.alpha) : "sem dado"}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-muted mt-3">
+                Consistência interna dos itens de cada construto nas respostas desta turma (todas as rodadas
+                entram — o que se mede aqui é o questionário, não a evolução do aluno). Convenção usual: α ≥ 0,70
+                é aceitável. Uma aplicação só entra no cálculo de um construto se respondeu todos os itens dele.
               </p>
             </>
           )}

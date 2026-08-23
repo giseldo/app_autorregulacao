@@ -3,6 +3,8 @@
 // 0008_construct_model_autorregulacao.sql). Nenhum item deste instrumento é
 // de pontuação invertida.
 
+import { cronbachAlpha } from "./stats";
+
 export interface ConstructDef {
   constructo: string;
   label: string;
@@ -88,4 +90,65 @@ export function statusFor(score: number, limite: number, invertido = false): "hi
   const acimaDoLimite = score >= limite;
   if (invertido) return acimaDoLimite ? "low" : "high";
   return acimaDoLimite ? "high" : "low";
+}
+
+export interface ConstructReliability {
+  constructo: string;
+  label: string;
+  icon: string;
+  /** Itens do construto no banco de questões. */
+  itens: number;
+  /** Aplicações que responderam TODOS os itens do construto (as demais não
+   * entram: o alfa exige a matriz completa). */
+  n: number;
+  alpha: number | null;
+}
+
+/**
+ * Consistência interna (alfa de Cronbach) do instrumento NESTA amostra, por
+ * construto e no conjunto dos itens — a evidência de confiabilidade que se
+ * reporta ao descrever o questionário usado.
+ *
+ * Recebe uma entrada por aplicação (mapa id_questao → valor bruto) e aplica a
+ * mesma inversão de itens reversos usada em scoreConstructs, para o alfa falar
+ * dos mesmos números que os escores mostrados nas telas.
+ */
+export function instrumentReliability(
+  questions: { id_questao: string; constructo: string; reversa: boolean }[],
+  responses: Record<string, number>[]
+): { byConstruct: ConstructReliability[]; overall: { itens: number; n: number; alpha: number | null } } {
+  const valueOf = (q: { id_questao: string; reversa: boolean }, r: Record<string, number>) => {
+    const raw = r[q.id_questao];
+    return raw == null ? null : q.reversa ? 8 - raw : raw;
+  };
+
+  /** Só as aplicações que responderam todos os itens da lista viram linhas. */
+  const matrixFor = (items: { id_questao: string; reversa: boolean }[]) =>
+    responses
+      .map((r) => items.map((q) => valueOf(q, r)))
+      .filter((row): row is number[] => row.every((v) => v != null));
+
+  const byConstruct = ALL_CONSTRUCTS.map((c) => {
+    const items = questions.filter((q) => q.constructo === c.constructo);
+    const matrix = matrixFor(items);
+    return {
+      constructo: c.constructo,
+      label: c.label,
+      icon: c.icon,
+      itens: items.length,
+      n: matrix.length,
+      alpha: items.length >= 2 ? cronbachAlpha(matrix) : null,
+    };
+  });
+
+  const allItems = questions.filter((q) => ALL_CONSTRUCTS.some((c) => c.constructo === q.constructo));
+  const overallMatrix = matrixFor(allItems);
+  return {
+    byConstruct,
+    overall: {
+      itens: allItems.length,
+      n: overallMatrix.length,
+      alpha: allItems.length >= 2 ? cronbachAlpha(overallMatrix) : null,
+    },
+  };
 }
