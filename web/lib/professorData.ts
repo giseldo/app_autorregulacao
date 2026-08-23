@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { scoreConstructs, instrumentReliability, ALL_CONSTRUCTS } from "@/lib/mslq";
-import { cronbachAlpha, median } from "@/lib/stats";
+import { cronbachAlpha, median, welchTTest, type WelchTTestResult } from "@/lib/stats";
 import type { Profile, MslqApplication, MslqQuestion, Course, MslqRound } from "@/lib/supabase/types";
 
 export const ACTIVE_COURSE_COOKIE = "active_course_id";
@@ -466,4 +466,67 @@ export async function getLongFormatResponses(
       x.aplicacao.localeCompare(y.aplicacao) ||
       x.item.localeCompare(y.item, "pt-BR", { numeric: true })
   );
+}
+
+
+export interface AutoVsManualGroup {
+  enviadas: number;
+  lidas: number;
+  avaliadas: number;
+  /** Média dos 4 itens de avaliação, entre as avaliações deste grupo. */
+  notaMedia: number | null;
+}
+
+export interface AutoVsManualComparison {
+  auto: AutoVsManualGroup;
+  manual: AutoVsManualGroup;
+  /** Comparação das notas médias por avaliação (grupos independentes). */
+  teste: WelchTTestResult | null;
+}
+
+/**
+ * Dica automática × recomendação escrita pelo professor: quantas foram
+ * enviadas, quantas foram lidas, quantas foram avaliadas e com que nota — a
+ * pergunta de pesquisa que o campo recommendations.auto já permitia responder,
+ * mas que nenhuma tela mostrava.
+ *
+ * A comparação das notas é um t de Welch (grupos independentes, tamanhos e
+ * variâncias diferentes), não pareado: são recomendações distintas.
+ */
+export async function getAutoVsManualComparison(courseId: string): Promise<AutoVsManualComparison> {
+  const supabase = await createClient();
+  const vazio: AutoVsManualGroup = { enviadas: 0, lidas: 0, avaliadas: 0, notaMedia: null };
+
+  const { data: recs } = await supabase.from("recommendations").select("id, auto").eq("course_id", courseId);
+  const rows = recs ?? [];
+  if (rows.length === 0) return { auto: vazio, manual: vazio, teste: null };
+
+  const recIds = rows.map((r) => r.id);
+  const autoIds = new Set(rows.filter((r) => r.auto).map((r) => r.id));
+
+  const [{ data: reads }, { data: evals }] = await Promise.all([
+    supabase.from("recommendation_reads").select("recommendation_id").in("recommendation_id", recIds),
+    supabase
+      .from("recommendation_evaluations")
+      .select("recommendation_id, clareza, satisfacao, recomendaria, resolveu_problema")
+      .in("recommendation_id", recIds),
+  ]);
+
+  const notas = { auto: [] as number[], manual: [] as number[] };
+  for (const e of evals ?? []) {
+    const media = (e.clareza + e.satisfacao + e.recomendaria + e.resolveu_problema) / 4;
+    (autoIds.has(e.recommendation_id) ? notas.auto : notas.manual).push(media);
+  }
+
+  const grupo = (isAuto: boolean): AutoVsManualGroup => {
+    const lista = isAuto ? notas.auto : notas.manual;
+    return {
+      enviadas: rows.filter((r) => (r.auto ? isAuto : !isAuto)).length,
+      lidas: (reads ?? []).filter((r) => autoIds.has(r.recommendation_id) === isAuto).length,
+      avaliadas: lista.length,
+      notaMedia: lista.length ? lista.reduce((a, b) => a + b, 0) / lista.length : null,
+    };
+  };
+
+  return { auto: grupo(true), manual: grupo(false), teste: welchTTest(notas.auto, notas.manual) };
 }

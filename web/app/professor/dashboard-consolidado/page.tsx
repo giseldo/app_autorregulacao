@@ -5,6 +5,7 @@ import {
   getCourseOverview,
   getRecommendationsSummary,
   getRecommendationEvaluationSummary,
+  getAutoVsManualComparison,
 } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { holmAdjust, pairedTTest, wilcoxonSignedRank } from "@/lib/stats";
@@ -63,10 +64,11 @@ export default async function DashboardConsolidadoPage() {
     );
   }
 
-  const [{ students, reliability }, recs, evalSummary] = await Promise.all([
+  const [{ students, reliability }, recs, evalSummary, autoVsManual] = await Promise.all([
     getCourseOverview(course.id),
     getRecommendationsSummary(course.id),
     getRecommendationEvaluationSummary(course.id),
+    getAutoVsManualComparison(course.id),
   ]);
 
   const preStudents = students.filter((s) => s.byRound.pre);
@@ -360,6 +362,92 @@ export default async function DashboardConsolidadoPage() {
                 que deve ser lido como resultado: já corrige os {ALL_CONSTRUCTS.length} testes feitos na mesma
                 amostra. O Wilcoxon usa aproximação normal — com menos de 10 pares, trate-o como indicativo.
                 &quot;—&quot; aparece quando não há variação nas diferenças (nada a testar).
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Dica automática × recomendação do professor</h3>
+          <span className="text-xs text-muted">
+            {autoVsManual.auto.enviadas + autoVsManual.manual.enviadas} recomendação(ões) enviada(s)
+          </span>
+        </div>
+        <div className="card-body">
+          {autoVsManual.auto.enviadas + autoVsManual.manual.enviadas === 0 ? (
+            <p className="text-sm text-muted">Nenhuma recomendação enviada nesta turma ainda.</p>
+          ) : (
+            <>
+              <div style={{ overflowX: "auto" }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Origem</th>
+                      <th>Enviadas</th>
+                      <th>Lidas</th>
+                      <th>Avaliadas</th>
+                      <th>Nota média (1–7)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { label: "🤖 Automática", g: autoVsManual.auto },
+                      { label: "✍️ Escrita pelo professor", g: autoVsManual.manual },
+                    ].map(({ label, g }) => (
+                      <tr key={label}>
+                        <td>{label}</td>
+                        <td>{g.enviadas}</td>
+                        <td>
+                          {g.lidas}
+                          {g.enviadas > 0 && (
+                            <span className="text-muted"> ({Math.round((g.lidas / g.enviadas) * 100)}%)</span>
+                          )}
+                        </td>
+                        <td>
+                          {g.avaliadas}
+                          {g.enviadas > 0 && (
+                            <span className="text-muted"> ({Math.round((g.avaliadas / g.enviadas) * 100)}%)</span>
+                          )}
+                        </td>
+                        <td>
+                          {g.notaMedia != null ? (
+                            <span
+                              className={`mini-badge score-badge ${g.notaMedia >= 5 ? "score-high" : "score-low"}`}
+                            >
+                              {g.notaMedia.toFixed(2)}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-muted mt-3">
+                {autoVsManual.teste ? (
+                  <>
+                    Diferença de nota entre as duas origens: {autoVsManual.teste.meanDiff > 0 ? "+" : ""}
+                    {autoVsManual.teste.meanDiff.toFixed(2)} a favor da{" "}
+                    {autoVsManual.teste.meanDiff > 0 ? "automática" : "escrita pelo professor"} — t de Welch ={" "}
+                    {autoVsManual.teste.t.toFixed(2)} (gl = {autoVsManual.teste.df.toFixed(1)}), p ={" "}
+                    {fmtP(autoVsManual.teste.p)}, d = {autoVsManual.teste.d.toFixed(2)} (
+                    {efeitoLabel(autoVsManual.teste.d)}).{" "}
+                    {autoVsManual.teste.p < 0.05
+                      ? "Diferença significativa a 5%."
+                      : "Diferença não significativa a 5%."}
+                  </>
+                ) : (
+                  <>
+                    Ainda não há avaliações suficientes nos dois grupos (mínimo de 2 em cada) para comparar as
+                    notas estatisticamente. As colunas acima já valem como descrição.
+                  </>
+                )}{" "}
+                Grupos independentes (recomendações diferentes), por isso t de Welch e não o t pareado usado no
+                pré × pós.
               </p>
             </>
           )}

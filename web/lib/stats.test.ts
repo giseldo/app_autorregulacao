@@ -6,6 +6,7 @@ import {
   normalTwoTailedP,
   pairedTTest,
   tTwoTailedP,
+  welchTTest,
   wilcoxonSignedRank,
 } from "./stats";
 
@@ -181,5 +182,33 @@ describe("holmAdjust", () => {
 
   it("com um único teste não altera o p", () => {
     expect(holmAdjust([0.023])).toEqual([0.023]);
+  });
+});
+
+describe("welchTTest", () => {
+  it("retorna null quando algum grupo tem menos de 2 observações", () => {
+    expect(welchTTest([5], [1, 2, 3])).toBeNull();
+  });
+
+  it("retorna null quando não há variância nenhuma nos dois grupos", () => {
+    expect(welchTTest([4, 4, 4], [6, 6, 6])).toBeNull();
+  });
+
+  it("calcula t, gl de Welch, p e d de um exemplo conferido à mão", () => {
+    // médias 3 e 5, variâncias 2.5 em ambos, n = 5 → t = −2, gl = 8,
+    // d = −2/√2.5 = −1.2649, p bicaudal ≈ 0.0805.
+    const r = welchTTest([1, 2, 3, 4, 5], [3, 4, 5, 6, 7])!;
+    expect(r.t).toBeCloseTo(-2, 6);
+    expect(r.df).toBeCloseTo(8, 6);
+    expect(r.d).toBeCloseTo(-1.2649, 3);
+    expect(r.p).toBeCloseTo(0.0805, 3);
+    expect(r.meanDiff).toBeCloseTo(-2, 6);
+  });
+
+  it("é simétrico ao trocar os grupos de lado", () => {
+    const ab = welchTTest([1, 2, 3, 4, 5], [3, 4, 5, 6, 7])!;
+    const ba = welchTTest([3, 4, 5, 6, 7], [1, 2, 3, 4, 5])!;
+    expect(ba.t).toBeCloseTo(-ab.t, 6);
+    expect(ba.p).toBeCloseTo(ab.p, 6);
   });
 });

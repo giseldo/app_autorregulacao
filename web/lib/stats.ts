@@ -250,3 +250,55 @@ export function holmAdjust(ps: number[]): number[] {
   });
   return adjusted;
 }
+
+export interface WelchTTestResult {
+  n1: number;
+  n2: number;
+  mean1: number;
+  mean2: number;
+  /** média do grupo 1 menos a do grupo 2. */
+  meanDiff: number;
+  t: number;
+  /** Graus de liberdade de Welch-Satterthwaite (fracionários). */
+  df: number;
+  p: number;
+  /** d de Cohen com desvio-padrão combinado. */
+  d: number;
+}
+
+/** Teste t de Welch (duas amostras independentes, sem supor variâncias iguais)
+ * — aqui: comparar a avaliação das dicas automáticas com a das recomendações
+ * escritas pelo professor, que são grupos diferentes e de tamanhos diferentes.
+ * null quando algum grupo tem menos de 2 observações ou as duas variâncias são
+ * zero (nada a testar). */
+export function welchTTest(a: number[], b: number[]): WelchTTestResult | null {
+  const n1 = a.length;
+  const n2 = b.length;
+  if (n1 < 2 || n2 < 2) return null;
+
+  const mean1 = a.reduce((x, y) => x + y, 0) / n1;
+  const mean2 = b.reduce((x, y) => x + y, 0) / n2;
+  const v1 = a.reduce((acc, v) => acc + (v - mean1) ** 2, 0) / (n1 - 1);
+  const v2 = b.reduce((acc, v) => acc + (v - mean2) ** 2, 0) / (n2 - 1);
+
+  const se2 = v1 / n1 + v2 / n2;
+  if (se2 === 0) return null;
+
+  const t = (mean1 - mean2) / Math.sqrt(se2);
+  // Welch-Satterthwaite: graus de liberdade fracionários, é isso que dispensa
+  // a suposição de variâncias iguais.
+  const df = se2 ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1));
+
+  const pooledSd = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2));
+  return {
+    n1,
+    n2,
+    mean1,
+    mean2,
+    meanDiff: mean1 - mean2,
+    t,
+    df,
+    p: tTwoTailedP(t, df),
+    d: pooledSd === 0 ? 0 : (mean1 - mean2) / pooledSd,
+  };
+}
