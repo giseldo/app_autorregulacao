@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import type { Profile } from "@/lib/supabase/types";
 import { SidebarNav, type NavItem } from "./SidebarNav";
@@ -58,6 +59,9 @@ export function AppShell({
         <SidebarNav items={navItems} />
 
         <div className="sidebar-footer">
+          <Link href="/sobre" className="sidebar-about">
+            ℹ️ Sobre o sistema
+          </Link>
           <form action={signOut}>
             <button
               type="submit"

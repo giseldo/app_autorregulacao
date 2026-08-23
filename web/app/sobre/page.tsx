@@ -128,8 +128,10 @@ export default function SobrePage() {
         </div>
 
         <div className="sobre-footer">
-          <Link href="/login" className="btn btn-primary">
-            Entrar no sistema
+          {/* "/" ja resolve os dois casos: manda quem esta logado para o
+              painel do seu papel e quem nao esta para /login. */}
+          <Link href="/" className="btn btn-primary">
+            Acessar o sistema
           </Link>
           <p className="text-xs text-muted mt-3">
             Baseado na proposta de tese de Alana Neo · UFCG
