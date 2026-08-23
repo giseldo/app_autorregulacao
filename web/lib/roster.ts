@@ -28,4 +28,17 @@ export async function reconcileStudentByEmail(userId: string, email: string) {
     .update({ student_id: userId, roster_email: null })
     .eq("roster_email", email)
     .is("student_id", null);
+
+  // Aplicações importadas de planilha (pré/pós do Google Forms) seguem o mesmo
+  // padrão: sem isso, quem respondeu fora do app e depois logou não veria o
+  // próprio histórico em /aluno/historico (que consulta só por student_id),
+  // mesmo com o professor já enxergando o dado por e-mail em getCourseOverview.
+  // Zerar roster_email/roster_name mantém a convenção do importador
+  // (app/actions/importMslq.ts grava um OU outro, nunca os dois), e a chave de
+  // deduplicação da reimportação passa a casar por `s:<student_id>`.
+  await admin
+    .from("mslq_applications")
+    .update({ student_id: userId, roster_email: null, roster_name: null })
+    .eq("roster_email", email)
+    .is("student_id", null);
 }
