@@ -8,6 +8,7 @@ import {
   getRecommendationEvaluationsRaw,
 } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
+import { TCLE_VERSAO } from "@/lib/consent";
 
 /**
  * Export da turma informada em ?course_id — só a turma do próprio professor
@@ -86,7 +87,12 @@ export async function GET(request: Request) {
     );
   }
 
-  const evaluations = await getRecommendationEvaluationsRaw(course.id);
+  const [evaluations, { data: consents }] = await Promise.all([
+    getRecommendationEvaluationsRaw(course.id),
+    // A RLS de consents deixa o professor ver o dos próprios alunos.
+    supabase.from("consents").select("profile_id, accepted_at").eq("versao", TCLE_VERSAO),
+  ]);
+  const consentPorAluno = new Map((consents ?? []).map((c) => [c.profile_id, c.accepted_at]));
 
   const alunosSheet = students.map((s) => {
     const row: Record<string, string | number> = {
@@ -102,6 +108,7 @@ export async function GET(request: Request) {
     row["Média geral"] = s.overallScore != null ? Number(s.overallScore.toFixed(2)) : "";
     row["Média pré-teste"] = s.byRound.pre ? Number(s.byRound.pre.overallScore.toFixed(2)) : "";
     row["Média pós-teste"] = s.byRound.pos ? Number(s.byRound.pos.overallScore.toFixed(2)) : "";
+    row["Consentimento (TCLE)"] = s.profile ? (consentPorAluno.get(s.profile.id) ?? "não aceito") : "não aceito";
     return row;
   });
 

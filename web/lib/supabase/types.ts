@@ -84,6 +84,12 @@ export type ApplicationRound = {
   created_at: string;
 };
 
+export type Consent = {
+  profile_id: string;
+  versao: string;
+  accepted_at: string;
+};
+
 export type MslqAnswer = {
   application_id: string;
   id_questao: string;
@@ -168,6 +174,7 @@ export type Database = {
         Partial<ApplicationRound> & { course_id: string; round: MslqRound; name: string }
       >;
       mslq_answers: Table<MslqAnswer, MslqAnswer>;
+      consents: Table<Consent, Partial<Consent> & { profile_id: string; versao: string }>;
       recommendation_templates: Table<RecommendationTemplate, RecommendationTemplate>;
       recommendation_template_constructs: Table<RecommendationTemplateConstruct, RecommendationTemplateConstruct>;
       recommendations: Table<

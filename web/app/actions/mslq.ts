@@ -1,9 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getOpenRoundForStudent } from "@/lib/rounds";
+import { hasConsented, TCLE_VERSAO } from "@/lib/consent";
 
 export type MslqFormState = { error?: string } | undefined;
 
@@ -13,6 +15,13 @@ export async function submitMslqApplication(
 ): Promise<MslqFormState> {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
+
+  // O questionário é instrumento de pesquisa: sem o aceite do TCLE em vigor a
+  // resposta não pode ser coletada. A tela já esconde o formulário nesse caso;
+  // esta é a checagem que vale (o cliente não é confiável).
+  if (!(await hasConsented(profile.id))) {
+    return { error: "Aceite o Termo de Consentimento Livre e Esclarecido antes de responder." };
+  }
 
   const label = ((formData.get("label") as string) || "").trim() || null;
 
@@ -74,4 +83,18 @@ export async function submitMslqApplication(
   }
 
   redirect("/aluno/historico?enviado=1");
+}
+
+/** Registra o aceite do TCLE em vigor para o aluno logado. Idempotente: se ele
+ * já aceitou esta versão, não faz nada (a PK é profile_id + versão). */
+export async function acceptConsent(): Promise<void> {
+  const { profile } = await requireProfile("aluno");
+  const supabase = await createClient();
+
+  await supabase
+    .from("consents")
+    .upsert({ profile_id: profile.id, versao: TCLE_VERSAO }, { onConflict: "profile_id,versao" });
+
+  revalidatePath("/aluno/questionario");
+  revalidatePath("/aluno/perfil");
 }

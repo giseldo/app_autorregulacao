@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { MslqForm } from "@/components/MslqForm";
 import { getOpenRoundForStudent, ROUND_LABEL } from "@/lib/rounds";
+import { hasConsented, TCLE_TEXTO, TCLE_VERSAO } from "@/lib/consent";
+import { ConsentGate } from "@/components/ConsentGate";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -11,10 +13,25 @@ export default async function QuestionarioPage() {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  const [{ data: questions }, aberta] = await Promise.all([
+  const [{ data: questions }, aberta, consentiu] = await Promise.all([
     supabase.from("mslq_questions").select("*").order("ordem", { ascending: true }),
     getOpenRoundForStudent(profile.id),
+    hasConsented(profile.id),
   ]);
+
+  // Instrumento de pesquisa: o formulário só existe depois do aceite do termo
+  // em vigor (a action de envio confere de novo, ver app/actions/mslq.ts).
+  if (!consentiu) {
+    return (
+      <>
+        <div className="page-header">
+          <h2>Antes de começar 📄</h2>
+          <p>As respostas deste questionário fazem parte de uma pesquisa. Leia o termo e decida se quer participar.</p>
+        </div>
+        <ConsentGate titulo={TCLE_TEXTO.titulo} paragrafos={TCLE_TEXTO.paragrafos} versao={TCLE_VERSAO} />
+      </>
+    );
+  }
 
   // Se o aluno já respondeu esta rodada, ele ainda pode responder de novo
   // (o histórico guarda todas), mas precisa saber disso antes.
