@@ -350,3 +350,120 @@ export async function getCourseOverview(courseId: string): Promise<{
     reliability: instrumentReliability(questions ?? [], [...responsesByApplication.values()]),
   };
 }
+
+export interface LongFormatRow {
+  participante: string;
+  rodada: string;
+  aplicacao: string;
+  data: string;
+  item: string;
+  constructo: string;
+  valor: number;
+  /** Valor já com a inversão de item reverso aplicada — é este que entra no escore. */
+  valor_corrigido: number;
+}
+
+/**
+ * Respostas item a item em formato longo (uma linha por resposta), com o
+ * respondente identificado só por um código — o formato que R, jamovi e SPSS
+ * esperam e que pode circular fora do app sem levar nome nem e-mail junto.
+ *
+ * `codigos` mapeia e-mail → código e vem de quem chama, para o mesmo aluno ter
+ * o mesmo código no XLSX identificado e neste CSV anônimo.
+ *
+ * A regra de quais aplicações pertencem à turma é a mesma de
+ * getCourseOverview: as dos alunos matriculados (em qualquer turma, porque uma
+ * aplicação pode ter sido respondida antes da matrícula existir) mais as
+ * importadas por e-mail para esta turma.
+ */
+export async function getLongFormatResponses(
+  courseId: string,
+  codigos: Map<string, string>
+): Promise<LongFormatRow[]> {
+  const supabase = await createClient();
+
+  const [{ data: enrollments }, { data: questions }] = await Promise.all([
+    supabase.from("enrollments").select("student_id, profiles(id, email)").eq("course_id", courseId),
+    supabase.from("mslq_questions").select("*"),
+  ]);
+
+  const perfis = (enrollments ?? [])
+    .map((e) => (e as unknown as { profiles: { id: string; email: string } | null }).profiles)
+    .filter((p): p is { id: string; email: string } => p !== null);
+  const emailPorStudentId = new Map(perfis.map((p) => [p.id, p.email]));
+
+  const [{ data: porAluno }, { data: porEmail }] = await Promise.all([
+    perfis.length
+      ? supabase
+          .from("mslq_applications")
+          .select("*")
+          .in(
+            "student_id",
+            perfis.map((p) => p.id)
+          )
+          .order("applied_at", { ascending: true })
+      : Promise.resolve({ data: [] as MslqApplication[] }),
+    supabase
+      .from("mslq_applications")
+      .select("*")
+      .eq("course_id", courseId)
+      .is("student_id", null)
+      .order("applied_at", { ascending: true }),
+  ]);
+
+  const applications = [...(porAluno ?? []), ...(porEmail ?? [])];
+  if (applications.length === 0) return [];
+
+  const { data: answers } = await supabase
+    .from("mslq_answers")
+    .select("*")
+    .in(
+      "application_id",
+      applications.map((a) => a.id)
+    );
+
+  const questionById = new Map((questions ?? []).map((q) => [q.id_questao, q]));
+
+  // Numeração por participante (1ª, 2ª, 3ª aplicação dele) — as aplicações já
+  // vêm em ordem cronológica.
+  const contador = new Map<string, number>();
+  const ordem = new Map<string, string>();
+  for (const a of applications) {
+    const email = a.student_id ? emailPorStudentId.get(a.student_id) : a.roster_email;
+    if (!email) continue;
+    const n = (contador.get(email) ?? 0) + 1;
+    contador.set(email, n);
+    ordem.set(a.id, String(n));
+  }
+
+  const rows: LongFormatRow[] = [];
+  for (const a of answers ?? []) {
+    const application = applications.find((app) => app.id === a.application_id);
+    if (!application) continue;
+    const email = application.student_id
+      ? emailPorStudentId.get(application.student_id)
+      : application.roster_email;
+    if (!email) continue;
+
+    const q = questionById.get(a.id_questao);
+    if (!q) continue;
+
+    rows.push({
+      participante: codigos.get(email) ?? "P000",
+      rodada: application.round ?? "sem_rodada",
+      aplicacao: ordem.get(application.id) ?? "1",
+      data: application.applied_at,
+      item: a.id_questao,
+      constructo: q.constructo,
+      valor: a.valor,
+      valor_corrigido: q.reversa ? 8 - a.valor : a.valor,
+    });
+  }
+
+  return rows.sort(
+    (x, y) =>
+      x.participante.localeCompare(y.participante) ||
+      x.aplicacao.localeCompare(y.aplicacao) ||
+      x.item.localeCompare(y.item, "pt-BR", { numeric: true })
+  );
+}

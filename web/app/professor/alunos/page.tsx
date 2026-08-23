@@ -39,6 +39,13 @@ export default async function AlunosPage() {
         <a href={`/api/professor/export?course_id=${course.id}`} className="btn btn-secondary btn-sm">
           ⬇️ Exportar XLSX
         </a>
+        <a
+          href={`/api/professor/export?course_id=${course.id}&format=csv-longo`}
+          className="btn btn-secondary btn-sm"
+          title="Uma linha por resposta, respondente identificado só por código (P001…) — para R, jamovi ou SPSS"
+        >
+          ⬇️ Exportar CSV (formato longo, anônimo)
+        </a>
       </div>
 
       <AlunosTable students={students} limite={course.limite} />

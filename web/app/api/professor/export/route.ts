@@ -2,11 +2,40 @@ import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCourseOverview, getRecommendationEvaluationsRaw } from "@/lib/professorData";
+import {
+  getCourseOverview,
+  getLongFormatResponses,
+  getRecommendationEvaluationsRaw,
+} from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 
-/** Export XLSX (scores por aluno + avaliações de recomendação) da turma
- * informada em ?course_id — só a turma do próprio professor logado. */
+/**
+ * Export da turma informada em ?course_id — só a turma do próprio professor
+ * logado. Dois formatos, na mesma rota (uma função serverless a menos):
+ *
+ * - padrão: XLSX identificado, para o professor (escores por aluno +
+ *   avaliações das recomendações);
+ * - ?format=csv-longo: CSV item a item em formato longo, com o respondente
+ *   identificado só por código (P001, P002…) — o formato que R/jamovi/SPSS
+ *   esperam e que pode circular fora do app sem levar nome nem e-mail.
+ *
+ * O código de participante é o mesmo nos dois arquivos (coluna "Código" do
+ * XLSX), então dá para religar os dois quando for necessário — e só quem tem
+ * o XLSX consegue.
+ */
+
+/** Código anônimo estável: e-mails ordenados, P001 em diante. */
+function participantCodes(emails: string[]): Map<string, string> {
+  const ordenados = [...new Set(emails)].sort((a, b) => a.localeCompare(b));
+  return new Map(ordenados.map((email, i) => [email, `P${String(i + 1).padStart(3, "0")}`]));
+}
+
+/** Uma célula CSV: aspas duplicadas e campo entre aspas quando necessário. */
+function csvCell(value: string | number): string {
+  const s = String(value);
+  return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
 export async function GET(request: Request) {
   const { profile } = await requireProfile("professor");
   const { searchParams } = new URL(request.url);
@@ -24,13 +53,44 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Turma não encontrada." }, { status: 404 });
   }
 
-  const [{ students }, evaluations] = await Promise.all([
-    getCourseOverview(course.id),
-    getRecommendationEvaluationsRaw(course.id),
-  ]);
+  const { students } = await getCourseOverview(course.id);
+  const codigos = participantCodes(students.map((s) => s.email));
+
+  if (searchParams.get("format") === "csv-longo") {
+    const rows = await getLongFormatResponses(course.id, codigos);
+    const header = [
+      "participante",
+      "rodada",
+      "aplicacao",
+      "data",
+      "item",
+      "constructo",
+      "valor",
+      "valor_corrigido",
+    ];
+    const csv = [
+      header.join(","),
+      ...rows.map((r) => header.map((h) => csvCell(r[h as keyof typeof r])).join(",")),
+    ].join("\r\n");
+
+    const csvName = `${course.name.replace(/[^a-z0-9]+/gi, "_")}_neoava_longo.csv`;
+    return new NextResponse(
+      // BOM para o Excel abrir os acentos certos sem perguntar nada.
+      new Uint8Array(Buffer.from("\ufeff" + csv, "utf-8")),
+      {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${csvName}"`,
+        },
+      }
+    );
+  }
+
+  const evaluations = await getRecommendationEvaluationsRaw(course.id);
 
   const alunosSheet = students.map((s) => {
     const row: Record<string, string | number> = {
+      "Código": codigos.get(s.email) ?? "",
       Nome: s.name,
       Email: s.email,
       "Aplicações": s.applicationsCount,
