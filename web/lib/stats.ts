@@ -302,3 +302,40 @@ export function welchTTest(a: number[], b: number[]): WelchTTestResult | null {
     d: pooledSd === 0 ? 0 : (mean1 - mean2) / pooledSd,
   };
 }
+
+export interface CorrelationResult {
+  /** Pares usados (observações com os dois valores presentes). */
+  n: number;
+  /** Coeficiente de Pearson, entre −1 e 1. */
+  r: number;
+  /** p bicaudal de H0: r = 0 (t = r√(n−2)/√(1−r²), gl = n−2). */
+  p: number;
+}
+
+/** Correlação de Pearson entre duas séries pareadas. null se houver menos de 3
+ * pares ou se alguma série for constante (correlação indefinida). */
+export function pearson(x: number[], y: number[]): CorrelationResult | null {
+  const n = Math.min(x.length, y.length);
+  if (n < 3) return null;
+
+  const mx = x.slice(0, n).reduce((a, b) => a + b, 0) / n;
+  const my = y.slice(0, n).reduce((a, b) => a + b, 0) / n;
+
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = x[i] - mx;
+    const dy = y[i] - my;
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
+  }
+  if (sxx === 0 || syy === 0) return null;
+
+  const r = sxy / Math.sqrt(sxx * syy);
+  // |r| = 1 zera o denominador do t; nesse caso a associação é perfeita.
+  const rClamped = Math.min(0.999999999999, Math.max(-0.999999999999, r));
+  const t = (rClamped * Math.sqrt(n - 2)) / Math.sqrt(1 - rClamped * rClamped);
+  return { n, r, p: tTwoTailedP(t, n - 2) };
+}

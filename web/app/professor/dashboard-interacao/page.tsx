@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
-import { getActiveCourse } from "@/lib/professorData";
+import { getActiveCourse, getCourseOverview } from "@/lib/professorData";
+import { ALL_CONSTRUCTS } from "@/lib/mslq";
+import { pearson, type CorrelationResult } from "@/lib/stats";
 import { getCourseInteraction } from "@/lib/interactionData";
 import { GoogleTokenMissingError } from "@/lib/google/classroom";
 import { BarChart } from "@/components/charts/BarChart";
@@ -8,6 +10,19 @@ import { BarChart } from "@/components/charts/BarChart";
 function fmtDate(iso: string | null) {
   if (!iso) return "sem prazo";
   return new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function fmtP(p: number): string {
+  return p < 0.001 ? "< 0,001" : p.toFixed(3).replace(".", ",");
+}
+
+/** Leitura usual da magnitude de r (Cohen). */
+function forcaLabel(r: number): string {
+  const abs = Math.abs(r);
+  if (abs < 0.1) return "desprezível";
+  if (abs < 0.3) return "fraca";
+  if (abs < 0.5) return "moderada";
+  return "forte";
 }
 
 function rateColor(rate: number) {
@@ -52,6 +67,47 @@ export default async function DashboardInteracaoPage() {
           (e instanceof Error ? e.message : "erro desconhecido") +
           " — se você logou antes desta função existir, saia e entre novamente como professor para autorizar o novo escopo de leitura de atividades.";
   }
+
+  // Cruzamento com a autorregulação: os dois lados já existiam em telas
+  // separadas. Aqui cada aluno vira um par (escore do construto, métrica de
+  // interação), casados por e-mail — que é a chave que os dois lados têm.
+  const { students: perfis } = await getCourseOverview(course.id);
+  const escorePorEmail = new Map(
+    perfis.filter((p) => p.latest).map((p) => [p.email.toLowerCase(), p.latest!.scores])
+  );
+
+  const METRICAS = [
+    {
+      key: "entrega",
+      label: "Taxa de entrega",
+      valor: (s: { turnedIn: number; pending: number }) =>
+        s.turnedIn + s.pending > 0 ? s.turnedIn / (s.turnedIn + s.pending) : null,
+    },
+    { key: "atrasos", label: "Entregas atrasadas", valor: (s: { late: number }) => s.late },
+    { key: "nota", label: "Nota média", valor: (s: { avgGrade: number | null }) => s.avgGrade },
+  ] as const;
+
+  const correlacoes = data
+    ? ALL_CONSTRUCTS.map((c) => ({
+        construct: c,
+        porMetrica: METRICAS.map((m) => {
+          const xs: number[] = [];
+          const ys: number[] = [];
+          for (const aluno of data!.students) {
+            const scores = escorePorEmail.get(aluno.email.toLowerCase());
+            const score = scores?.[c.constructo];
+            const metrica = m.valor(aluno);
+            if (score != null && metrica != null) {
+              xs.push(score);
+              ys.push(metrica);
+            }
+          }
+          return { metrica: m.label, resultado: pearson(xs, ys) as CorrelationResult | null };
+        }),
+      }))
+    : [];
+
+  const temCorrelacao = correlacoes.some((c) => c.porMetrica.some((m) => m.resultado != null));
 
   return (
     <>
@@ -195,6 +251,70 @@ export default async function DashboardInteracaoPage() {
             </>
           )}
 
+          <div className="card mb-4">
+            <div className="card-header">
+              <h3>Autorregulação × interação</h3>
+              <span className="text-xs text-muted">correlação de Pearson · α = 0,05</span>
+            </div>
+            <div className="card-body">
+              {!temCorrelacao ? (
+                <p className="text-sm text-muted">
+                  Ainda não há alunos suficientes com <strong>questionário respondido</strong> e{" "}
+                  <strong>atividade no Classroom</strong> ao mesmo tempo (mínimo de 3) para calcular a
+                  correlação.
+                </p>
+              ) : (
+                <>
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Construto</th>
+                          {METRICAS.map((m) => (
+                            <th key={m.key}>{m.label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {correlacoes.map(({ construct, porMetrica }) => (
+                          <tr key={construct.constructo}>
+                            <td>
+                              {construct.icon} {construct.label}
+                            </td>
+                            {porMetrica.map(({ metrica, resultado }) => (
+                              <td key={metrica}>
+                                {resultado ? (
+                                  <>
+                                    <span
+                                      className={`mini-badge score-badge ${
+                                        resultado.p < 0.05 ? "score-high" : "score-low"
+                                      }`}
+                                      title={`n = ${resultado.n} · ${forcaLabel(resultado.r)}`}
+                                    >
+                                      r = {resultado.r.toFixed(2)}
+                                    </span>{" "}
+                                    <span className="text-muted text-xs">p {fmtP(resultado.p)}</span>
+                                  </>
+                                ) : (
+                                  "—"
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="text-xs text-muted mt-3">
+                    Cada aluno entra como um par (escore do construto na aplicação mais recente × métrica de
+                    interação no Classroom), casados por e-mail. Destacado quando p &lt; 0,05 — mas correlação
+                    não é causa, e com turma pequena o r oscila muito. Um r negativo em &quot;Entregas
+                    atrasadas&quot; é o resultado esperado: quanto maior o construto, menos atrasos.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
           <div className="card">
             <div className="card-header">
               <h3>Interação por aluno</h3>

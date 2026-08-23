@@ -3,6 +3,7 @@ import {
   cronbachAlpha,
   holmAdjust,
   median,
+  pearson,
   normalTwoTailedP,
   pairedTTest,
   tTwoTailedP,
@@ -210,5 +211,33 @@ describe("welchTTest", () => {
     const ba = welchTTest([3, 4, 5, 6, 7], [1, 2, 3, 4, 5])!;
     expect(ba.t).toBeCloseTo(-ab.t, 6);
     expect(ba.p).toBeCloseTo(ab.p, 6);
+  });
+});
+
+describe("pearson", () => {
+  it("retorna null com menos de 3 pares ou série constante", () => {
+    expect(pearson([1, 2], [3, 4])).toBeNull();
+    expect(pearson([5, 5, 5, 5], [1, 2, 3, 4])).toBeNull();
+  });
+
+  it("r = 1 para relação linear crescente perfeita e −1 para decrescente", () => {
+    expect(pearson([1, 2, 3, 4], [2, 4, 6, 8])!.r).toBeCloseTo(1, 6);
+    expect(pearson([1, 2, 3, 4], [8, 6, 4, 2])!.r).toBeCloseTo(-1, 6);
+  });
+
+  it("calcula r e p de um exemplo conferido à mão", () => {
+    // x = [1,2,3,4,5], y = [2,4,5,4,5]: Sxy = 6, Sxx = 10, Syy = 6,
+    // r = 6/√60 = 0.7746 → t = 2.1213 com gl = 3.
+    const r = pearson([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])!;
+    expect(r.n).toBe(5);
+    expect(r.r).toBeCloseTo(0.7746, 4);
+    expect(r.p).toBeCloseTo(tTwoTailedP(2.1213, 3), 4); // t arredondado no comentário
+    expect(r.p).toBeGreaterThan(0.05); // n pequeno: não significativo
+  });
+
+  it("não quebra com correlação perfeita (denominador do t zeraria)", () => {
+    const r = pearson([1, 2, 3, 4], [2, 4, 6, 8])!;
+    expect(Number.isFinite(r.p)).toBe(true);
+    expect(r.p).toBeLessThan(0.001);
   });
 });
