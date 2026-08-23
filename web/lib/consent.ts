@@ -37,15 +37,34 @@ export const TCLE_TEXTO: { titulo: string; paragrafos: string[] } = {
   ],
 };
 
-/** Se o participante já aceitou a versão em vigor do termo. */
+/** Código do Postgres para "relação não existe" (chega via PostgREST). */
+const UNDEFINED_TABLE = "42P01";
+
+/**
+ * Se o participante já aceitou a versão em vigor do termo.
+ *
+ * Num banco onde a migration 0012 ainda não rodou, devolve `true`: sem a
+ * tabela, o aceite não teria onde ser gravado e o aluno ficaria preso numa
+ * tela de consentimento que nunca conclui. Ou seja, o gate só passa a valer
+ * depois que a tabela existe — a coleta que já estava no ar não quebra.
+ */
 export async function hasConsented(profileId: string): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("consents")
     .select("versao")
     .eq("profile_id", profileId)
     .eq("versao", TCLE_VERSAO)
     .maybeSingle();
+
+  if (error?.code === UNDEFINED_TABLE) {
+    console.warn(
+      "[consent] tabela consents não existe — rode supabase/migrations/0012_consents.sql. " +
+        "Enquanto isso o termo não é exigido."
+    );
+    return true;
+  }
+
   return data != null;
 }
 
