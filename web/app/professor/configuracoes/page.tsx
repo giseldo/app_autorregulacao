@@ -4,6 +4,7 @@ import { getLlmSettingsPublic } from "@/lib/llm";
 import { LlmSettingsForm } from "@/components/LlmSettingsForm";
 import { AutoTipTestButton } from "@/components/AutoTipTestButton";
 import { AutoTipRunButton } from "@/components/AutoTipRunButton";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 
 export default async function ConfiguracoesPage() {
   const { profile } = await requireProfile("professor");
@@ -14,7 +15,16 @@ export default async function ConfiguracoesPage() {
     <>
       <div className="page-header">
         <h2>Configurações ⚙️</h2>
-        <p>Chatbot de apoio e dicas automáticas.</p>
+        <p>Perfil, chatbot de apoio e dicas automáticas.</p>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Tipo de perfil</h3>
+        </div>
+        <div className="card-body">
+          <RoleSwitcher role="professor" />
+        </div>
       </div>
 
       <div className="card mb-4">

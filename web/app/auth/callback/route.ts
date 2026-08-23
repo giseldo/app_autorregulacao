@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { reconcileStudentByEmail } from "@/lib/roster";
 
 // Troca o `code` do OAuth por uma sessão, garante que o profile exista com um
 // papel (aluno/professor) e, para professor, guarda o refresh_token do Google
@@ -11,6 +12,9 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const requestedRole = url.searchParams.get("role");
   const next = url.searchParams.get("next");
+  // ?switch=1 vem do "Trocar perfil" (components/RoleSwitcher.tsx), única
+  // situação em que o papel pedido substitui o papel já salvo.
+  const isSwitch = url.searchParams.get("switch") === "1";
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=missing_code", url.origin));
@@ -32,10 +36,12 @@ export async function GET(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
+  const roleFromRequest = requestedRole === "professor" ? "professor" : "aluno";
   // O papel só é definido no primeiro login (a aba escolhida na tela de login).
   // Em logins seguintes, o papel já salvo prevalece — evita que clicar na aba
-  // errada troque o perfil de alguém que já está em uso.
-  const finalRole = existingProfile?.role ?? (requestedRole === "professor" ? "professor" : "aluno");
+  // errada troque o perfil de alguém que já está em uso. A exceção é o fluxo
+  // de troca de perfil, que pede o papel novo de propósito.
+  const finalRole = isSwitch ? roleFromRequest : (existingProfile?.role ?? roleFromRequest);
 
   await admin.from("profiles").upsert({
     id: user.id,
@@ -57,30 +63,10 @@ export async function GET(request: Request) {
     });
   }
 
-  // Reconcilia matrícula: se o professor já sincronizou o roster do Classroom
-  // antes deste aluno logar pela 1ª vez, o e-mail já está em course_roster —
-  // cria a enrollment real agora que profiles.id existe.
+  // Reconcilia matrícula e sugestões enviadas por e-mail antes deste aluno ter
+  // logado (course_roster / recommendations.roster_email).
   if (finalRole === "aluno" && user.email) {
-    const { data: rosterRows } = await admin
-      .from("course_roster")
-      .select("course_id")
-      .eq("email", user.email);
-
-    if (rosterRows && rosterRows.length > 0) {
-      await admin.from("enrollments").upsert(
-        rosterRows.map((r) => ({ course_id: r.course_id, student_id: user.id })),
-        { onConflict: "course_id,student_id", ignoreDuplicates: true }
-      );
-    }
-
-    // Reconcilia sugestões enviadas por e-mail antes deste aluno ter logado
-    // (roster_email, sem student_id ainda) — passam a aparecer no histórico
-    // dele dentro do app a partir de agora.
-    await admin
-      .from("recommendations")
-      .update({ student_id: user.id, roster_email: null })
-      .eq("roster_email", user.email)
-      .is("student_id", null);
+    await reconcileStudentByEmail(user.id, user.email);
   }
 
   const destination = finalRole === "professor" ? "/professor/dashboard" : "/aluno/questionario";
