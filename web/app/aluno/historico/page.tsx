@@ -5,6 +5,7 @@ import { LineChart } from "@/components/charts/LineChart";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { ApplicationsComparison, type ScoredApplication } from "@/components/ApplicationsComparison";
 import { PrePosComparison } from "@/components/PrePosComparison";
+import { getClassAverages } from "@/lib/classAverages";
 
 const PALETTE = [
   "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
@@ -33,6 +34,7 @@ export default async function HistoricoPage() {
   ]);
 
   const limite = (enrollment as unknown as { courses: { limite: number } | null } | null)?.courses?.limite ?? 4;
+  const courseId = (enrollment as { course_id: string } | null)?.course_id ?? null;
 
   if (!applications || applications.length === 0) {
     return (
@@ -61,6 +63,9 @@ export default async function HistoricoPage() {
   });
 
   const last = scoresByApplication[scoresByApplication.length - 1];
+  // Média dos colegas para o aluno se situar; null quando a turma é pequena
+  // demais para o número ser anônimo (ver MIN_COLEGAS em lib/classAverages.ts).
+  const turma = courseId ? await getClassAverages(courseId, profile.id) : null;
   const labels = scoresByApplication.map((s) => fmtDate(s.application.applied_at));
 
   const lineData = {
@@ -79,12 +84,24 @@ export default async function HistoricoPage() {
     labels: ALL_CONSTRUCTS.map((c) => c.label),
     datasets: [
       {
-        label: "Perfil atual",
+        label: "Você",
         data: ALL_CONSTRUCTS.map((c) => Number((last.scores[c.constructo] ?? 0).toFixed(2))),
         backgroundColor: "rgba(79,70,229,.18)",
         borderColor: "#4F46E5",
         pointBackgroundColor: "#4F46E5",
       },
+      ...(turma
+        ? [
+            {
+              label: `Média dos colegas (n=${turma.n})`,
+              data: ALL_CONSTRUCTS.map((c) => Number((turma.scores[c.constructo] ?? 0).toFixed(2))),
+              backgroundColor: "rgba(148,163,184,.12)",
+              borderColor: "#94A3B8",
+              borderDash: [5, 4],
+              pointBackgroundColor: "#94A3B8",
+            },
+          ]
+        : []),
     ],
   };
 
@@ -94,7 +111,9 @@ export default async function HistoricoPage() {
   };
   const radarOptions = {
     scales: { r: { min: 1, max: 7, ticks: { stepSize: 1, font: { size: 10 } } } },
-    plugins: { legend: { display: false } },
+    plugins: {
+      legend: { display: turma != null, position: "bottom" as const, labels: { boxWidth: 10, font: { size: 10 } } },
+    },
   };
 
   return (
@@ -110,11 +129,23 @@ export default async function HistoricoPage() {
         <div className="card">
           <div className="card-header">
             <h3>Perfil Atual</h3>
+            {turma && <span className="text-xs text-muted">comparado com a média da turma</span>}
           </div>
           <div className="card-body">
             <div className="chart-container">
               <RadarChart data={radarData} options={radarOptions} />
             </div>
+            {turma ? (
+              <p className="text-xs text-muted mt-3">
+                A linha tracejada é a média de {turma.n} colega(s) da sua turma, sempre considerando a resposta
+                mais recente de cada um. Ninguém vê a sua resposta individual, e você também não vê a de
+                ninguém — só a média.
+              </p>
+            ) : (
+              <p className="text-xs text-muted mt-3">
+                Assim que mais colegas da sua turma responderem, aparece aqui a média deles para você comparar.
+              </p>
+            )}
           </div>
         </div>
         <div className="card">
