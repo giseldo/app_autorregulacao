@@ -7,11 +7,26 @@ import {
   getRecommendationEvaluationSummary,
 } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
+import { holmAdjust, pairedTTest, wilcoxonSignedRank } from "@/lib/stats";
 import { BarChart } from "@/components/charts/BarChart";
 
 function avg(values: (number | null | undefined)[]): number {
   const nums = values.filter((v): v is number => v != null);
   return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+}
+
+
+function fmtP(p: number): string {
+  return p < 0.001 ? "< 0,001" : p.toFixed(3).replace(".", ",");
+}
+
+/** Convenção de Cohen para o dz de medidas repetidas. */
+function efeitoLabel(d: number): string {
+  const abs = Math.abs(d);
+  if (abs < 0.2) return "desprezível";
+  if (abs < 0.5) return "pequeno";
+  if (abs < 0.8) return "médio";
+  return "grande";
 }
 
 export default async function DashboardConsolidadoPage() {
@@ -97,6 +112,26 @@ export default async function DashboardConsolidadoPage() {
     return { construct: c, meanDiff, n: diffs.length };
   }).sort((a, b) => Math.abs(b.meanDiff) - Math.abs(a.meanDiff));
   const maiorVariacao = deltaRanking[0];
+
+  // Teste de significância por construto, sobre os MESMOS pares (aluno com pré
+  // e pós). t pareado + Wilcoxon (não-paramétrico, mais adequado a n pequeno em
+  // escala Likert) e dz de Cohen; o p do t ainda passa por Holm porque são 6
+  // testes na mesma amostra.
+  const testes = ALL_CONSTRUCTS.map((c) => {
+    const pre: number[] = [];
+    const pos: number[] = [];
+    for (const s of pairStudents) {
+      const a = s.byRound.pre!.scores[c.constructo];
+      const b = s.byRound.pos!.scores[c.constructo];
+      if (a != null && b != null) {
+        pre.push(a);
+        pos.push(b);
+      }
+    }
+    return { construct: c, t: pairedTTest(pre, pos), w: wilcoxonSignedRank(pre, pos) };
+  });
+  const holm = holmAdjust(testes.map((r) => r.t?.p ?? 1));
+  const significativos = testes.filter((r, i) => r.t && holm[i] < 0.05).length;
 
   const THRESHOLD = 0.05;
   const overallDiffs = pairStudents.map((s) => s.byRound.pos!.overallScore - s.byRound.pre!.overallScore);
@@ -241,6 +276,82 @@ export default async function DashboardConsolidadoPage() {
 
       <div className="card mb-4">
         <div className="card-header">
+          <h3>Significância estatística (pré × pós)</h3>
+          <span className="text-xs text-muted">
+            {pairStudents.length} par(es) · α = 0,05 · p do t corrigido por Holm
+          </span>
+        </div>
+        <div className="card-body">
+          {pairStudents.length < 2 ? (
+            <p className="text-sm text-muted">
+              São necessários pelo menos 2 alunos com pré-teste e pós-teste para calcular os testes.
+            </p>
+          ) : (
+            <>
+              <div style={{ overflowX: "auto" }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Construto</th>
+                      <th>n</th>
+                      <th>Pré</th>
+                      <th>Pós</th>
+                      <th>Δ</th>
+                      <th>t (gl)</th>
+                      <th>p (t)</th>
+                      <th>p Holm</th>
+                      <th>p (Wilcoxon)</th>
+                      <th>dz</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {testes.map((r, i) => {
+                      const t = r.t;
+                      const sig = t != null && holm[i] < 0.05;
+                      return (
+                        <tr key={r.construct.constructo}>
+                          <td>
+                            {r.construct.icon} {r.construct.label}
+                          </td>
+                          <td>{t?.n ?? "—"}</td>
+                          <td>{t ? t.meanPre.toFixed(2) : "—"}</td>
+                          <td>{t ? t.meanPos.toFixed(2) : "—"}</td>
+                          <td style={{ color: t && t.meanDiff < 0 ? "var(--danger)" : "var(--secondary)" }}>
+                            {t ? `${t.meanDiff > 0 ? "+" : ""}${t.meanDiff.toFixed(2)}` : "—"}
+                          </td>
+                          <td>{t ? `${t.t.toFixed(2)} (${t.df})` : "—"}</td>
+                          <td>{t ? fmtP(t.p) : "—"}</td>
+                          <td>
+                            {t ? (
+                              <span className={`mini-badge score-badge ${sig ? "score-high" : "score-low"}`}>
+                                {fmtP(holm[i])}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td>{r.w ? fmtP(r.w.p) : "—"}</td>
+                          <td>{t ? `${t.d.toFixed(2)} (${efeitoLabel(t.d)})` : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-muted mt-3">
+                Δ = média do pós menos a do pré (positivo = melhorou). <strong>dz</strong> é o d de Cohen para
+                medidas repetidas (Δ dividido pelo desvio-padrão das diferenças). O <strong>p Holm</strong> é o
+                que deve ser lido como resultado: já corrige os {ALL_CONSTRUCTS.length} testes feitos na mesma
+                amostra. O Wilcoxon usa aproximação normal — com menos de 10 pares, trate-o como indicativo.
+                &quot;—&quot; aparece quando não há variação nas diferenças (nada a testar).
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
           <h3>Recomendações por construto</h3>
           <span className="text-xs text-muted">{recs.total} enviada(s) no total</span>
         </div>
@@ -314,9 +425,13 @@ export default async function DashboardConsolidadoPage() {
               Resultado exploratório
             </span>
             <p className="text-sm text-muted" style={{ marginTop: 12 }}>
-              A comparação pré × pós acima é descritiva: o app não calcula teste de significância estatística (ex.
-              correção de Holm) nem usa grupo de controle randomizado. Evite inferência causal a partir desses
-              números — apenas a avaliação das recomendações (α de Cronbach) usa um teste estatístico real.
+              O app já calcula significância (t pareado, Wilcoxon, dz de Cohen e correção de Holm){" "}
+              {significativos > 0
+                ? `— ${significativos} construto(s) com diferença significativa após a correção.`
+                : "— nenhum construto atingiu significância após a correção até agora."}{" "}
+              Ainda assim, não há grupo de controle randomizado: os alunos não foram sorteados entre receber e
+              não receber recomendação, então a mudança observada não pode ser atribuída causalmente às
+              recomendações.
             </p>
           </div>
         </div>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cronbachAlpha, median } from "./stats";
+import {
+  cronbachAlpha,
+  holmAdjust,
+  median,
+  normalTwoTailedP,
+  pairedTTest,
+  tTwoTailedP,
+  wilcoxonSignedRank,
+} from "./stats";
 
 describe("cronbachAlpha", () => {
   it("retorna null com menos de 2 respondentes", () => {
@@ -55,5 +63,123 @@ describe("median", () => {
 
   it("retorna a média dos dois valores centrais para lista de tamanho par", () => {
     expect(median([1, 2, 3, 4])).toBe(2.5);
+  });
+});
+
+describe("tTwoTailedP", () => {
+  // Valores de referência: p obtido por integração numérica da densidade t
+  // (independente da beta incompleta usada na implementação) e conferido com
+  // os valores críticos clássicos de tabela.
+  it("reproduz os valores críticos de tabela", () => {
+    expect(tTwoTailedP(2.228, 10)).toBeCloseTo(0.05, 3);
+    expect(tTwoTailedP(2.086, 20)).toBeCloseTo(0.05, 3);
+    expect(tTwoTailedP(3.169, 10)).toBeCloseTo(0.01, 3);
+    expect(tTwoTailedP(3.1623, 4)).toBeCloseTo(0.0341, 3);
+    expect(tTwoTailedP(1.0, 5)).toBeCloseTo(0.3632, 3);
+  });
+
+  it("t = 0 não é significativo e p cresce/decresce na direção certa", () => {
+    expect(tTwoTailedP(0, 10)).toBeCloseTo(1, 6);
+    expect(tTwoTailedP(4, 10)).toBeLessThan(tTwoTailedP(2, 10));
+  });
+});
+
+describe("normalTwoTailedP", () => {
+  it("z = 1.96 corresponde a p ≈ 0.05", () => {
+    expect(normalTwoTailedP(1.96)).toBeCloseTo(0.05, 4);
+    expect(normalTwoTailedP(0)).toBeCloseTo(1, 6);
+    expect(normalTwoTailedP(-2.58)).toBeCloseTo(0.0099, 4);
+  });
+});
+
+describe("pairedTTest", () => {
+  it("retorna null com menos de 2 pares", () => {
+    expect(pairedTTest([3], [5])).toBeNull();
+  });
+
+  it("retorna null quando todas as diferenças são iguais (sem variância)", () => {
+    expect(pairedTTest([3, 4, 5], [4, 5, 6])).toBeNull();
+    expect(pairedTTest([3, 4, 5], [3, 4, 5])).toBeNull();
+  });
+
+  it("calcula t, df, d e p de um exemplo conferido à mão", () => {
+    const r = pairedTTest([3, 4, 5, 2, 6], [4, 5, 5, 4, 7]);
+    expect(r).not.toBeNull();
+    expect(r!.n).toBe(5);
+    expect(r!.meanDiff).toBeCloseTo(1, 6);
+    expect(r!.sdDiff).toBeCloseTo(Math.SQRT1_2, 6);
+    expect(r!.t).toBeCloseTo(3.1623, 3);
+    expect(r!.df).toBe(4);
+    expect(r!.d).toBeCloseTo(1.4142, 3);
+    expect(r!.p).toBeCloseTo(0.0341, 3);
+  });
+
+  it("diferença negativa (piora) dá t negativo com o mesmo p", () => {
+    const sobe = pairedTTest([3, 4, 5, 2, 6], [4, 5, 5, 4, 7])!;
+    const desce = pairedTTest([4, 5, 5, 4, 7], [3, 4, 5, 2, 6])!;
+    expect(desce.t).toBeCloseTo(-sobe.t, 6);
+    expect(desce.p).toBeCloseTo(sobe.p, 6);
+    expect(desce.meanDiff).toBeCloseTo(-1, 6);
+  });
+});
+
+describe("wilcoxonSignedRank", () => {
+  it("descarta empates e retorna null se sobrar menos de 2 diferenças", () => {
+    expect(wilcoxonSignedRank([3, 4, 5], [3, 4, 5])).toBeNull();
+    expect(wilcoxonSignedRank([3, 4, 5], [3, 4, 6])).toBeNull();
+  });
+
+  it("todas as diferenças no mesmo sentido dão W = 0 e p pequeno", () => {
+    // Diferenças distintas (0.5 … 4), logo sem empate e sem correção:
+    // W+ = 36, média = 18, variância = 8·9·17/24 = 51.
+    const pre = [1, 1, 1, 1, 1, 1, 1, 1];
+    const pos = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+    const r = wilcoxonSignedRank(pre, pos)!;
+    expect(r.n).toBe(8);
+    expect(r.w).toBe(0); // nenhum posto negativo
+    expect(r.z).toBeCloseTo(2.4505, 3); // (36 − 18 − 0.5) / √51
+    expect(r.p).toBeLessThan(0.05);
+  });
+
+  it("aplica a correção de empates na variância", () => {
+    // Mesma direção, mas todas as diferenças iguais a +1: um único grupo de 8
+    // empates tira (8³ − 8)/48 = 10.5 da variância (51 → 40.5), o que aumenta z.
+    const pre = [1, 2, 3, 4, 5, 6, 7, 1];
+    const r = wilcoxonSignedRank(pre, pre.map((v) => v + 1))!;
+    expect(r.z).toBeCloseTo(17.5 / Math.sqrt(40.5), 6);
+    expect(r.z).toBeGreaterThan(2.4505); // maior que o mesmo caso sem empates
+  });
+
+  it("mudanças simétricas não são significativas", () => {
+    const r = wilcoxonSignedRank([1, 2, 3, 4], [2, 1, 4, 3])!;
+    expect(r.z).toBe(0);
+    expect(r.p).toBeCloseTo(1, 6);
+  });
+
+  it("ignora do n os pares que não mudaram", () => {
+    const r = wilcoxonSignedRank([1, 2, 3, 4, 5], [2, 2, 4, 4, 6])!;
+    expect(r.n).toBe(3);
+  });
+});
+
+describe("holmAdjust", () => {
+  it("devolve lista vazia para entrada vazia", () => {
+    expect(holmAdjust([])).toEqual([]);
+  });
+
+  it("multiplica pelo número de testes restantes, na ordem original", () => {
+    // ordenados: 0.01 (×3 = 0.03), 0.03 (×2 = 0.06), 0.04 (×1 = 0.04 → 0.06 pela escada)
+    expect(holmAdjust([0.01, 0.04, 0.03])).toEqual([0.03, 0.06, 0.06]);
+  });
+
+  it("nunca passa de 1 e é monotônico", () => {
+    const adj = holmAdjust([0.4, 0.5, 0.9]);
+    expect(Math.max(...adj)).toBeLessThanOrEqual(1);
+    expect(adj[0]).toBeLessThanOrEqual(adj[1]);
+    expect(adj[1]).toBeLessThanOrEqual(adj[2]);
+  });
+
+  it("com um único teste não altera o p", () => {
+    expect(holmAdjust([0.023])).toEqual([0.023]);
   });
 });
