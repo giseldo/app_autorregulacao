@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { chatWithLlm, LlmNotConfiguredError, type ChatMessage } from "@/lib/llm";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
+import { buildStudentContext } from "@/lib/chatContext";
 
 const CONSTRUCT_NAMES = ALL_CONSTRUCTS.map((c) => c.label).join(", ");
 
@@ -20,6 +21,19 @@ const SYSTEM_PROMPT: Record<"aluno" | "professor", string> = {
     "de forma objetiva.",
 };
 
+// O aluno recebe, junto do system prompt, os próprios escores e as sugestões
+// já recebidas (lib/chatContext.ts) — é o que faz o chat responder sobre o caso
+// dele em vez de dar conselho genérico. O professor segue com o prompt fixo:
+// os dados da turma dele já estão nos dashboards, e uma consulta de turma a
+// cada mensagem sairia cara em tempo de função.
+async function systemPromptFor(role: "aluno" | "professor", userId: string): Promise<string> {
+  const base = SYSTEM_PROMPT[role];
+  if (role !== "aluno") return base;
+  return `${base}
+
+${await buildStudentContext(userId)}`;
+}
+
 export async function GET() {
   const supabase = await createClient();
   const {
@@ -31,7 +45,8 @@ export async function GET() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (!profile?.role) return NextResponse.json({ error: "Perfil não encontrado." }, { status: 401 });
 
-  return NextResponse.json({ systemPrompt: SYSTEM_PROMPT[profile.role as "aluno" | "professor"] });
+  const systemPrompt = await systemPromptFor(profile.role as "aluno" | "professor", user.id);
+  return NextResponse.json({ systemPrompt });
 }
 
 export async function POST(request: Request) {
@@ -51,7 +66,7 @@ export async function POST(request: Request) {
   }
 
   const promptSent: ChatMessage[] = [
-    { role: "system", content: SYSTEM_PROMPT[profile.role as "aluno" | "professor"] },
+    { role: "system", content: await systemPromptFor(profile.role as "aluno" | "professor", user.id) },
     ...messages.slice(-12),
   ];
 
