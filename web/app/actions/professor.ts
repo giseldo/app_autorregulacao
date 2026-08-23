@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveCourse, ACTIVE_COURSE_COOKIE } from "@/lib/professorData";
 import { runAutoTipForCourse } from "@/lib/autoTip";
+import { getOpenRoundForCourse } from "@/lib/rounds";
 import {
   getTeacherAccessToken,
   listCourses,
@@ -281,4 +282,121 @@ export async function runAutoTipNow(_prev: ActionState, _formData: FormData): Pr
   const parts = [`${result.sent.length} aluno(s) receberam dica automática`, `${result.skipped} sem necessidade/pausa`];
   if (result.errors.length > 0) parts.push(`avisos: ${result.errors.join(" | ")}`);
   return { success: parts.join(" · ") + "." };
+}
+
+// ─────────────────────────────────────────────
+// Rodadas de aplicação (pré/pós dentro do app) — ver 0011 e lib/rounds.ts
+// ─────────────────────────────────────────────
+
+/** Abre uma rodada para a turma ativa. Enquanto ela estiver aberta, toda
+ * resposta enviada no app nasce marcada com esse round (app/actions/mslq.ts). */
+export async function createRound(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Sincronize uma turma antes de abrir uma rodada." };
+
+  const round = (formData.get("round") as string) || "";
+  const name = ((formData.get("name") as string) || "").trim();
+  const closesAt = ((formData.get("closes_at") as string) || "").trim();
+
+  if (!["pre", "pos", "extra"].includes(round)) return { error: "Escolha o tipo da rodada." };
+  if (!name) return { error: "Dê um nome à rodada (ex: Pré-teste — turma de 2026.1)." };
+
+  const supabase = await createClient();
+
+  // Duas janelas abertas ao mesmo tempo tornariam ambíguo em qual rodada cai a
+  // resposta do aluno — getOpenRoundForCourse pegaria a mais recente e a outra
+  // ficaria "aberta" sem nunca receber ninguém.
+  const aberta = await getOpenRoundForCourse(course.id);
+  if (aberta) {
+    return { error: `A rodada "${aberta.name}" ainda está aberta. Feche-a antes de abrir outra.` };
+  }
+
+  const { error } = await supabase.from("application_rounds").insert({
+    course_id: course.id,
+    round: round as "pre" | "pos" | "extra",
+    name,
+    // <input type="datetime-local"> manda hora local sem fuso; o Date do
+    // servidor interpreta como local dele, então guardamos só o fim do dia
+    // escolhido quando vier data pura.
+    closes_at: closesAt ? new Date(closesAt).toISOString() : null,
+  });
+
+  if (error) {
+    // Erro típico de banco em que a migration 0011 ainda não rodou.
+    if (/application_rounds/.test(error.message)) {
+      return {
+        error:
+          "A tabela de rodadas não existe neste banco ainda — rode a migration " +
+          "supabase/migrations/0011_application_rounds.sql no projeto Supabase.",
+      };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/professor/rodadas");
+  return { success: `Rodada "${name}" aberta. As respostas enviadas agora entram nela.` };
+}
+
+/** Fecha a rodada agora (closes_at = now). O histórico dela continua valendo:
+ * as aplicações já enviadas seguem marcadas. */
+export async function closeRound(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Turma não encontrada." };
+
+  const roundId = (formData.get("round_id") as string) || "";
+  if (!roundId) return { error: "Rodada não informada." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("application_rounds")
+    .update({ closes_at: new Date().toISOString() })
+    .eq("id", roundId)
+    .eq("course_id", course.id); // a RLS já garante, isto é cinto e suspensório
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/professor/rodadas");
+  return { success: "Rodada fechada." };
+}
+
+/** Publica no Google Classroom o convite para responder a rodada aberta —
+ * mesmo mecanismo (courseWorkMaterial) já usado pelas recomendações. */
+export async function publishRoundInvite(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Turma não encontrada." };
+
+  const roundId = (formData.get("round_id") as string) || "";
+  const supabase = await createClient();
+  const { data: round } = await supabase
+    .from("application_rounds")
+    .select("*")
+    .eq("id", roundId)
+    .eq("course_id", course.id)
+    .maybeSingle();
+
+  if (!round) return { error: "Rodada não encontrada." };
+
+  const prazo = round.closes_at
+    ? ` O prazo vai até ${new Date(round.closes_at).toLocaleDateString("pt-BR")}.`
+    : "";
+  const title = `Questionário de autorregulação — ${round.name}`;
+  const description =
+    `Responda o questionário de autorregulação da aprendizagem no NeoAVA-ARA.${prazo} ` +
+    "São 34 afirmações em escala de 1 a 7, cerca de 10 minutos. Ao final você já vê o seu perfil nos 6 construtos.";
+
+  try {
+    const token = await getTeacherAccessToken(profile.id);
+    await createCourseWorkMaterial(token, course.google_course_id, { title, description });
+  } catch (e) {
+    return {
+      error:
+        "Não foi possível publicar o convite no Google Classroom: " +
+        (e instanceof Error ? e.message : "erro desconhecido"),
+    };
+  }
+
+  return { success: "Convite publicado no Google Classroom." };
 }

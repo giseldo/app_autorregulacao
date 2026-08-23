@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ROUND_LABEL } from "@/lib/rounds";
 import { getActiveCourse } from "@/lib/professorData";
 import type { MslqQuestion, MslqRound } from "@/lib/supabase/types";
 
@@ -24,12 +25,6 @@ function normalize(s: unknown): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-
-const ROUND_LABEL: Record<MslqRound, string> = {
-  pre: "Pré-teste",
-  pos: "Pós-teste",
-  extra: "3ª aplicação",
-};
 
 export async function importMslqSpreadsheet(
   _prev: ImportMslqState,

@@ -16,6 +16,7 @@ export default async function ProfessorLayout({ children }: { children: ReactNod
     { href: "/professor/dashboard-interacao", icon: "🤝", label: "Dashboard Interação" },
     { href: "/professor/dashboard-consolidado", icon: "🧭", label: "Dashboard Consolidado" },
     { href: "/professor/alunos", icon: "👥", label: "Alunos" },
+    { href: "/professor/rodadas", icon: "📅", label: "Rodadas de Aplicação" },
     { href: "/professor/importar", icon: "📥", label: "Importar Questionário" },
     { href: "/professor/enviar-sugestao", icon: "✉️", label: "Enviar Sugestão" },
     { href: "/professor/turma", icon: "🏫", label: "Turma" },

@@ -67,8 +67,21 @@ export type MslqApplication = {
   /** E-mail/nome do respondente quando importado sem profile ainda (mesmo padrão de recommendations.roster_email). */
   roster_email: string | null;
   roster_name: string | null;
-  /** Rodada da pesquisa (pré-teste/pós-teste/3ª aplicação); null para questionário auto-respondido no app. */
+  /** Rodada da pesquisa (pré-teste/pós-teste/3ª aplicação); null quando respondida fora de qualquer rodada. */
   round: MslqRound | null;
+  /** Rodada (application_rounds) em que a resposta foi enviada; null nas importadas de planilha. */
+  round_id: string | null;
+};
+
+export type ApplicationRound = {
+  id: string;
+  course_id: string;
+  round: MslqRound;
+  name: string;
+  opens_at: string;
+  /** null = aberta até o professor fechar na mão. */
+  closes_at: string | null;
+  created_at: string;
 };
 
 export type MslqAnswer = {
@@ -150,6 +163,10 @@ export type Database = {
       google_tokens: Table<GoogleTokenRow, GoogleTokenRow>;
       mslq_questions: Table<MslqQuestion, MslqQuestion>;
       mslq_applications: Table<MslqApplication, Partial<MslqApplication>>;
+      application_rounds: Table<
+        ApplicationRound,
+        Partial<ApplicationRound> & { course_id: string; round: MslqRound; name: string }
+      >;
       mslq_answers: Table<MslqAnswer, MslqAnswer>;
       recommendation_templates: Table<RecommendationTemplate, RecommendationTemplate>;
       recommendation_template_constructs: Table<RecommendationTemplateConstruct, RecommendationTemplateConstruct>;
