@@ -70,14 +70,27 @@ export function CloseRoundButton({ roundId }: { roundId: string }) {
   );
 }
 
-export function PublishInviteButton({ roundId }: { roundId: string }) {
+/** `apenasFaltantes` publica o material só para quem ainda não respondeu
+ * (material individual no Classroom), em vez de avisar a turma toda de novo. */
+export function PublishInviteButton({
+  roundId,
+  apenasFaltantes = false,
+}: {
+  roundId: string;
+  apenasFaltantes?: boolean;
+}) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(publishRoundInvite, undefined);
 
   return (
     <form action={formAction} style={{ display: "inline" }}>
       <input type="hidden" name="round_id" value={roundId} />
+      {apenasFaltantes && <input type="hidden" name="apenas_faltantes" value="1" />}
       <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
-        {pending ? "Publicando…" : "📢 Convidar no Classroom"}
+        {pending
+          ? "Publicando…"
+          : apenasFaltantes
+            ? "🔔 Lembrar quem falta"
+            : "📢 Convidar a turma no Classroom"}
       </button>
       {state && (
         <span className="text-xs" style={{ color: state.error ? "var(--danger)" : "var(--secondary)" }}>

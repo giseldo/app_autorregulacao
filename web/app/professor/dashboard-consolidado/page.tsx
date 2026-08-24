@@ -10,6 +10,7 @@ import {
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { holmAdjust, pairedTTest, wilcoxonSignedRank } from "@/lib/stats";
 import { BarChart } from "@/components/charts/BarChart";
+import { EvaluationReminderButton } from "@/components/EvaluationReminderButton";
 
 function avg(values: (number | null | undefined)[]): number {
   const nums = values.filter((v): v is number => v != null);
@@ -237,10 +238,13 @@ export default async function DashboardConsolidadoPage() {
           </div>
           <div className="card-body">
             {evalSummary.count === 0 || evalSummary.overallAvg == null ? (
-              <p className="text-sm text-muted">
-                Nenhum aluno avaliou uma recomendação ainda. A avaliação fica disponível para o aluno em{" "}
-                <strong>Sugestões Recebidas</strong>, logo abaixo de cada recomendação.
-              </p>
+              <>
+                <p className="text-sm text-muted mb-3">
+                  Nenhum aluno avaliou uma recomendação ainda. A avaliação fica disponível para o aluno em{" "}
+                  <strong>Sugestões Recebidas</strong>, logo abaixo de cada recomendação.
+                </p>
+                <EvaluationReminderButton />
+              </>
             ) : (
               <>
                 <div style={{ fontSize: 34, fontWeight: 800, color: "var(--primary)", lineHeight: 1 }}>
@@ -273,6 +277,10 @@ export default async function DashboardConsolidadoPage() {
                       <div className="value" style={{ fontSize: 17 }}>{evalSummary.medianOverall?.toFixed(2)}</div>
                     </div>
                   </div>
+                </div>
+
+                <div className="mb-3">
+                  <EvaluationReminderButton />
                 </div>
 
                 {evalSummary.items.map((it) => (

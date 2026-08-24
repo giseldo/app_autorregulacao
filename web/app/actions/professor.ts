@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveCourse, ACTIVE_COURSE_COOKIE } from "@/lib/professorData";
 import { runAutoTipForCourse } from "@/lib/autoTip";
-import { getOpenRoundForCourse } from "@/lib/rounds";
+import { getOpenRoundForCourse, getRoundsOverview } from "@/lib/rounds";
 import {
   getTeacherAccessToken,
   listCourses,
@@ -382,21 +382,135 @@ export async function publishRoundInvite(_prev: ActionState, formData: FormData)
   const prazo = round.closes_at
     ? ` O prazo vai até ${new Date(round.closes_at).toLocaleDateString("pt-BR")}.`
     : "";
-  const title = `Questionário de autorregulação — ${round.name}`;
-  const description =
-    `Responda o questionário de autorregulação da aprendizagem no NeoAVA-ARA.${prazo} ` +
-    "São 34 afirmações em escala de 1 a 7, cerca de 10 minutos. Ao final você já vê o seu perfil nos 6 construtos.";
+
+  // Modo lembrete: em vez da turma toda, só quem ainda não respondeu esta
+  // rodada — publicado como material individual, então quem já respondeu nem
+  // vê. É o que evita transformar cobrança em spam para a turma inteira.
+  const apenasFaltantes = formData.get("apenas_faltantes") === "1";
+  let studentEmails: string[] | undefined;
+
+  if (apenasFaltantes) {
+    const overview = await getRoundsOverview(course.id);
+    const desta = overview.find((r) => r.round.id === round.id);
+    const faltam = (desta?.participantes ?? []).filter((p) => !p.respondeu);
+    if (faltam.length === 0) {
+      return { success: "Todo mundo da turma já respondeu esta rodada — nada a lembrar." };
+    }
+    studentEmails = faltam.map((p) => p.email);
+  }
+
+  const title = apenasFaltantes
+    ? `Lembrete: questionário de autorregulação — ${round.name}`
+    : `Questionário de autorregulação — ${round.name}`;
+  const description = apenasFaltantes
+    ? `Você ainda não respondeu o questionário de autorregulação desta rodada.${prazo} ` +
+      "São 34 afirmações em escala de 1 a 7, cerca de 10 minutos. Ao final você já vê o seu perfil nos 6 construtos."
+    : `Responda o questionário de autorregulação da aprendizagem no NeoAVA-ARA.${prazo} ` +
+      "São 34 afirmações em escala de 1 a 7, cerca de 10 minutos. Ao final você já vê o seu perfil nos 6 construtos.";
 
   try {
     const token = await getTeacherAccessToken(profile.id);
-    await createCourseWorkMaterial(token, course.google_course_id, { title, description });
+    await createCourseWorkMaterial(token, course.google_course_id, { title, description, studentEmails });
   } catch (e) {
     return {
       error:
-        "Não foi possível publicar o convite no Google Classroom: " +
+        "Não foi possível publicar no Google Classroom: " +
         (e instanceof Error ? e.message : "erro desconhecido"),
     };
   }
 
-  return { success: "Convite publicado no Google Classroom." };
+  return {
+    success: apenasFaltantes
+      ? `Lembrete publicado no Classroom para ${studentEmails!.length} aluno(s) que ainda não responderam.`
+      : "Convite publicado no Google Classroom para a turma.",
+  };
+}
+
+/**
+ * Lembra, pelo Classroom, os alunos que receberam recomendação e ainda não a
+ * avaliaram. A avaliação é dado da pesquisa e a taxa de resposta espontânea é
+ * baixa; o material é individual, então só quem está devendo recebe.
+ *
+ * É acionado pelo professor, não por cron: quem decide a hora de cobrar é
+ * quem conhece a turma (e o plano gratuito da Vercel não sobra agendamento).
+ */
+const DIAS_PARA_LEMBRAR_AVALIACAO = 3;
+
+export async function publishEvaluationReminder(
+  _prev: ActionState,
+  _formData: FormData
+): Promise<ActionState> {
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Turma não encontrada." };
+
+  const supabase = await createClient();
+  const limite = new Date(Date.now() - DIAS_PARA_LEMBRAR_AVALIACAO * 24 * 60 * 60 * 1000).toISOString();
+
+  const { data: recs } = await supabase
+    .from("recommendations")
+    .select("id, student_id, roster_email")
+    .eq("course_id", course.id)
+    .lte("created_at", limite);
+
+  if (!recs || recs.length === 0) {
+    return {
+      success: `Nenhuma recomendação com mais de ${DIAS_PARA_LEMBRAR_AVALIACAO} dias para cobrar avaliação ainda.`,
+    };
+  }
+
+  const [{ data: evals }, { data: enrollments }] = await Promise.all([
+    supabase
+      .from("recommendation_evaluations")
+      .select("recommendation_id, student_id")
+      .in(
+        "recommendation_id",
+        recs.map((r) => r.id)
+      ),
+    supabase.from("enrollments").select("student_id, profiles(id, email)").eq("course_id", course.id),
+  ]);
+
+  const alunos = (enrollments ?? [])
+    .map((e) => (e as unknown as { profiles: { id: string; email: string } | null }).profiles)
+    .filter((p): p is { id: string; email: string } => p !== null);
+  const emailPorId = new Map(alunos.map((p) => [p.id, p.email]));
+  const avaliou = new Set((evals ?? []).map((e) => `${e.recommendation_id}:${e.student_id}`));
+
+  const devendo = new Set<string>();
+  for (const rec of recs) {
+    if (rec.student_id) {
+      // Recomendação individual: só o aluno-alvo pode avaliar.
+      const email = emailPorId.get(rec.student_id);
+      if (email && !avaliou.has(`${rec.id}:${rec.student_id}`)) devendo.add(email);
+    } else if (!rec.roster_email) {
+      // Recomendação para a turma toda: qualquer matriculado pode avaliar.
+      for (const aluno of alunos) {
+        if (!avaliou.has(`${rec.id}:${aluno.id}`)) devendo.add(aluno.email);
+      }
+    }
+  }
+
+  if (devendo.size === 0) {
+    return { success: "Todas as recomendações já foram avaliadas por quem as recebeu. 🎉" };
+  }
+
+  try {
+    const token = await getTeacherAccessToken(profile.id);
+    await createCourseWorkMaterial(token, course.google_course_id, {
+      title: "Avalie as sugestões que você recebeu",
+      description:
+        "Você recebeu sugestões de estratégias de estudo no NeoAVA-ARA e ainda não avaliou. " +
+        "São quatro perguntas rápidas, em Sugestões Recebidas, logo abaixo de cada sugestão. " +
+        "Sua resposta é o que mostra ao professor quais recomendações realmente ajudam.",
+      studentEmails: [...devendo],
+    });
+  } catch (e) {
+    return {
+      error:
+        "Não foi possível publicar o lembrete no Google Classroom: " +
+        (e instanceof Error ? e.message : "erro desconhecido"),
+    };
+  }
+
+  return { success: `Lembrete publicado no Classroom para ${devendo.size} aluno(s) com avaliação pendente.` };
 }

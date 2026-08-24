@@ -107,6 +107,7 @@ export default async function RodadasPage() {
                 {estaAberta && (
                   <div className="flex items-center gap-3 mb-3" style={{ flexWrap: "wrap" }}>
                     <PublishInviteButton roundId={round.id} />
+                    {faltam.length > 0 && <PublishInviteButton roundId={round.id} apenasFaltantes />}
                     <CloseRoundButton roundId={round.id} />
                   </div>
                 )}
