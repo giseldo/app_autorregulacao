@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getOpenRoundForStudent } from "@/lib/rounds";
+import { getActiveCourseForStudent } from "@/lib/studentData";
 import { hasConsented, TCLE_VERSAO } from "@/lib/consent";
 
 export type MslqFormState = { error?: string } | undefined;
@@ -43,12 +44,9 @@ export async function submitMslqApplication(
     answers.push({ id_questao: q.id_questao, valor });
   }
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("course_id")
-    .eq("student_id", profile.id)
-    .limit(1)
-    .maybeSingle();
+  // Turma ativa (a escolhida no seletor da barra lateral): o aluno pode estar
+  // em várias turmas do Classroom, cada uma com o seu limite e a sua rodada.
+  const course = await getActiveCourseForStudent(profile.id);
 
   // Se a turma tem uma rodada aberta agora, a resposta já nasce marcada como
   // pré/pós — é o que faz o questionário respondido dentro do app entrar na
@@ -63,7 +61,7 @@ export async function submitMslqApplication(
     .from("mslq_applications")
     .insert({
       student_id: profile.id,
-      course_id: enrollment?.course_id ?? null,
+      course_id: course?.id ?? null,
       label: label ?? aberta?.round.name ?? null,
       ...(aberta ? { round: aberta.round.round, round_id: aberta.round.id } : {}),
     })

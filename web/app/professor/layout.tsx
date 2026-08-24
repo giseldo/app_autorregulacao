@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { getActiveCourse, listCoursesForTeacher } from "@/lib/professorData";
 import { AppShell } from "@/components/AppShell";
 import { CourseSwitcher } from "@/components/CourseSwitcher";
+import { switchActiveCourse } from "@/app/actions/professor";
 
 export default async function ProfessorLayout({ children }: { children: ReactNode }) {
   const { profile } = await requireProfile("professor");
@@ -29,7 +30,7 @@ export default async function ProfessorLayout({ children }: { children: ReactNod
       navItems={navItems}
       courseName={course?.name}
       courseSwitcher={
-        course && courses.length > 1 ? <CourseSwitcher courses={courses} activeId={course.id} /> : null
+        course && courses.length > 1 ? <CourseSwitcher courses={courses} activeId={course.id} action={switchActiveCourse} /> : null
       }
     >
       {children}

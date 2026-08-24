@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getActiveCourseForStudent } from "@/lib/studentData";
 import type { ApplicationRound } from "@/lib/supabase/types";
 
 export const ROUND_LABEL: Record<ApplicationRound["round"], string> = {
@@ -43,21 +44,16 @@ export async function getOpenRoundForCourse(courseId: string): Promise<Applicati
   return data ?? null;
 }
 
-/** Rodada aberta da turma em que o aluno está matriculado. */
+/** Rodada aberta da turma ATIVA do aluno (ele pode estar em várias, e cada
+ * turma tem a sua janela de coleta). */
 export async function getOpenRoundForStudent(
   studentId: string
 ): Promise<{ round: ApplicationRound; courseId: string } | null> {
-  const supabase = await createClient();
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("course_id")
-    .eq("student_id", studentId)
-    .limit(1)
-    .maybeSingle();
+  const course = await getActiveCourseForStudent(studentId);
+  if (!course) return null;
 
-  if (!enrollment?.course_id) return null;
-  const round = await getOpenRoundForCourse(enrollment.course_id);
-  return round ? { round, courseId: enrollment.course_id } : null;
+  const round = await getOpenRoundForCourse(course.id);
+  return round ? { round, courseId: course.id } : null;
 }
 
 export interface RoundParticipant {

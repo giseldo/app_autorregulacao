@@ -1,10 +1,19 @@
 "use client";
 
-import { switchActiveCourse } from "@/app/actions/professor";
-
-export function CourseSwitcher({ courses, activeId }: { courses: { id: string; name: string }[]; activeId: string }) {
+/** Serve aos dois papéis: o professor passa switchActiveCourse e o aluno
+ * switchActiveStudentCourse — a UI é a mesma, só o cookie e a validação por
+ * trás é que mudam. */
+export function CourseSwitcher({
+  courses,
+  activeId,
+  action,
+}: {
+  courses: { id: string; name: string }[];
+  activeId: string;
+  action: (formData: FormData) => Promise<void>;
+}) {
   return (
-    <form action={switchActiveCourse}>
+    <form action={action}>
       <select
         name="course_id"
         defaultValue={activeId}

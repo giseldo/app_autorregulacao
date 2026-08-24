@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { ALL_CONSTRUCTS, scoreConstructs } from "@/lib/mslq";
+import { getActiveCourseForStudent } from "@/lib/studentData";
 
 const MAX_RECOMENDACOES = 3;
 
@@ -18,7 +19,7 @@ function fmtDate(iso: string) {
 export async function buildStudentContext(studentId: string): Promise<string> {
   const supabase = await createClient();
 
-  const [{ data: application }, { data: questions }, { data: enrollment }, { data: recs }] = await Promise.all([
+  const [{ data: application }, { data: questions }, course, { data: recs }] = await Promise.all([
     supabase
       .from("mslq_applications")
       .select("*")
@@ -27,12 +28,7 @@ export async function buildStudentContext(studentId: string): Promise<string> {
       .limit(1)
       .maybeSingle(),
     supabase.from("mslq_questions").select("*"),
-    supabase
-      .from("enrollments")
-      .select("courses(limite)")
-      .eq("student_id", studentId)
-      .limit(1)
-      .maybeSingle(),
+    getActiveCourseForStudent(studentId),
     supabase
       .from("recommendations")
       .select("title, constructo, created_at")
@@ -41,7 +37,7 @@ export async function buildStudentContext(studentId: string): Promise<string> {
       .limit(MAX_RECOMENDACOES),
   ]);
 
-  const limite = (enrollment as unknown as { courses: { limite: number } | null } | null)?.courses?.limite ?? 4;
+  const limite = course?.limite ?? 4;
 
   if (!application) {
     return (

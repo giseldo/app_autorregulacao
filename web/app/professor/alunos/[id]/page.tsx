@@ -7,6 +7,7 @@ import { RadarChart } from "@/components/charts/RadarChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { ApplicationsComparison, type ScoredApplication } from "@/components/ApplicationsComparison";
 import { getGoalsForStudent } from "@/lib/goals";
+import { getActiveCourse } from "@/lib/professorData";
 import { constructDef } from "@/lib/mslq";
 import { PrePosComparison } from "@/components/PrePosComparison";
 import type { MslqApplication, Recommendation } from "@/lib/supabase/types";
@@ -24,7 +25,7 @@ function fmtDateFull(iso: string) {
 }
 
 export default async function AlunoDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireProfile("professor");
+  const { profile: teacher } = await requireProfile("professor");
   const { id: rawId } = await params;
   // O segmento dinâmico chega aqui ainda percent-encoded (ex: "email%3Afoo%2540bar.com"
   // em vez de "email:foo@bar.com") — o link já manda encodeURIComponent(email), então
@@ -69,13 +70,11 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
     if (!profile) notFound();
     student = { id: profile.id, name: profile.name, email: profile.email };
 
-    const { data: enrollment } = await supabase
-      .from("enrollments")
-      .select("course_id, courses(limite)")
-      .eq("student_id", id)
-      .limit(1)
-      .maybeSingle();
-    limite = (enrollment as unknown as { courses: { limite: number } | null } | null)?.courses?.limite ?? 4;
+    // O limite de referência é o da turma ATIVA do professor, não o de uma
+    // matrícula qualquer do aluno: ele pode estar em várias turmas, inclusive
+    // de outros professores, e quem está olhando a tela é este professor aqui.
+    const activeCourse = await getActiveCourse(teacher.id);
+    limite = activeCourse?.limite ?? 4;
 
     [{ data: applications }, { data: recs }] = await Promise.all([
       supabase.from("mslq_applications").select("*").eq("student_id", id).order("applied_at", { ascending: true }),

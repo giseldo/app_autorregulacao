@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getActiveCourseForStudent } from "@/lib/studentData";
 
 export type GoalActionState = { error?: string; success?: string } | undefined;
 
@@ -32,16 +33,11 @@ export async function createGoal(_prev: GoalActionState, formData: FormData): Pr
     if (!rec) return { error: "Recomendação não encontrada." };
   }
 
-  const { data: enrollment } = await supabase
-    .from("enrollments")
-    .select("course_id")
-    .eq("student_id", profile.id)
-    .limit(1)
-    .maybeSingle();
+  const course = await getActiveCourseForStudent(profile.id);
 
   const { error } = await supabase.from("study_goals").insert({
     student_id: profile.id,
-    course_id: enrollment?.course_id ?? null,
+    course_id: course?.id ?? null,
     recommendation_id: recommendationId,
     constructo,
     titulo,

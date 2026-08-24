@@ -6,6 +6,7 @@ import { RadarChart } from "@/components/charts/RadarChart";
 import { ApplicationsComparison, type ScoredApplication } from "@/components/ApplicationsComparison";
 import { PrePosComparison } from "@/components/PrePosComparison";
 import { getClassAverages } from "@/lib/classAverages";
+import { getActiveCourseForStudent } from "@/lib/studentData";
 
 const PALETTE = [
   "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
@@ -23,18 +24,21 @@ export default async function HistoricoPage() {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  const [{ data: questions }, { data: applications }, { data: enrollment }] = await Promise.all([
+  const [{ data: questions }, { data: applications }, course] = await Promise.all([
     supabase.from("mslq_questions").select("*"),
     supabase
       .from("mslq_applications")
       .select("*")
       .eq("student_id", profile.id)
       .order("applied_at", { ascending: true }),
-    supabase.from("enrollments").select("course_id, courses(limite)").eq("student_id", profile.id).limit(1).maybeSingle(),
+    getActiveCourseForStudent(profile.id),
   ]);
 
-  const limite = (enrollment as unknown as { courses: { limite: number } | null } | null)?.courses?.limite ?? 4;
-  const courseId = (enrollment as { course_id: string } | null)?.course_id ?? null;
+  // O histórico mostra TODAS as aplicações do aluno (é a trajetória dele, não
+  // de uma turma); já o limite de referência e a média dos colegas vêm da
+  // turma ativa, porque essas duas coisas são por turma.
+  const limite = course?.limite ?? 4;
+  const courseId = course?.id ?? null;
 
   if (!applications || applications.length === 0) {
     return (

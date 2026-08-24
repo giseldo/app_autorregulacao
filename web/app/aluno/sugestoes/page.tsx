@@ -1,6 +1,7 @@
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { RecommendationEvaluationForm } from "@/components/RecommendationEvaluationForm";
+import { listCoursesForStudent } from "@/lib/studentData";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -18,12 +19,18 @@ export default async function SugestoesPage() {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  const { data: recs } = await supabase
-    .from("recommendations")
-    .select("*")
-    .order("created_at", { ascending: false });
+  // A caixa de sugestões mostra as de TODAS as turmas de propósito: é um
+  // inbox, e esconder atrás do seletor de turma faria o aluno perder sugestão
+  // sem saber. Quando ele está em mais de uma turma, cada card ganha a
+  // etiqueta da turma para não virar salada.
+  const [{ data: recs }, courses] = await Promise.all([
+    supabase.from("recommendations").select("*").order("created_at", { ascending: false }),
+    listCoursesForStudent(profile.id),
+  ]);
 
   const list = recs ?? [];
+  const nomePorTurma = new Map(courses.map((c) => [c.id, c.name]));
+  const mostrarTurma = courses.length > 1;
 
   // marca como lidas ao abrir a página (mesmo comportamento do protótipo estático)
   if (list.length > 0) {
@@ -56,7 +63,12 @@ export default async function SugestoesPage() {
           <div key={r.id} className="rec-card">
             <div className="rec-header">
               <span className={`rec-tag ${tagClassFor(r.constructo)}`}>{r.constructo ?? "Geral"}</span>
-              <span className="rec-date">{fmtDate(r.created_at)}</span>
+              <span className="rec-date">
+                {mostrarTurma && nomePorTurma.has(r.course_id) && (
+                  <span className="text-xs text-muted">🏫 {nomePorTurma.get(r.course_id)} · </span>
+                )}
+                {fmtDate(r.created_at)}
+              </span>
             </div>
             <div className="rec-title">{r.title}</div>
             <div className="rec-content">{r.content}</div>
