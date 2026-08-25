@@ -555,14 +555,33 @@ textarea.form-control {
   white-space: nowrap;
 }
 .rec-title {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 12px;
 }
 .rec-content {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.6;
+  padding: 18px 20px;
+  border: 1px solid #c7d2fe;
+  border-left: 5px solid var(--primary);
+  border-radius: 10px;
+  background: #f5f7ff;
+}
+.rec-content-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+}
+.rec-content-text {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.7;
   white-space: pre-line;
 }
 

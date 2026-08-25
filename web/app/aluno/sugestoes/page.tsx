@@ -74,7 +74,13 @@ export default async function SugestoesPage() {
               </span>
             </div>
             <div className="rec-title">{r.title}</div>
-            <div className="rec-content">{r.content}</div>
+            <div className="rec-content">
+              <div className="rec-content-label">
+                <span aria-hidden="true">✨</span>
+                Sua dica de autorregulação
+              </div>
+              <div className="rec-content-text">{r.content}</div>
+            </div>
             <div className="flex gap-2 mt-3">
               {r.student_id === null && <span className="text-xs text-muted">📢 Enviado para toda a turma</span>}
               {r.auto && <span className="text-xs text-muted">🤖 Sugestão automática</span>}
