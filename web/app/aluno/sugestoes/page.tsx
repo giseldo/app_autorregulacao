@@ -1,6 +1,7 @@
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { RecommendationEvaluationForm } from "@/components/RecommendationEvaluationForm";
+import { RequestTipButton } from "@/components/RequestTipButton";
 import { listCoursesForStudent } from "@/lib/studentData";
 
 function fmtDate(iso: string) {
@@ -52,6 +53,8 @@ export default async function SugestoesPage() {
         <h2>Sugestões Recebidas 💡</h2>
         <p>Estratégias personalizadas de autorregulação da aprendizagem enviadas pelo professor.</p>
       </div>
+
+      <RequestTipButton />
 
       {list.length === 0 ? (
         <div className="empty-state">
