@@ -14,19 +14,27 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
   const provider = (formData.get("provider") as string) || "";
   const model = ((formData.get("model") as string) || "").trim();
   const apiKeyInput = ((formData.get("api_key") as string) || "").trim();
+  const baseUrlInput = ((formData.get("base_url") as string) || "").trim();
 
   if (!isLlmProvider(provider)) return { error: "Escolha um provedor válido." };
   if (!model) return { error: "Informe um modelo." };
 
   const admin = createAdminClient();
+  const { data: existing } = await admin
+    .from("llm_settings")
+    .select("api_key, base_url")
+    .eq("id", true)
+    .maybeSingle();
 
   // Campo de chave em branco = manter a chave já salva (não sobrescreve com "").
-  let apiKey: string | null | undefined;
-  if (apiKeyInput) {
-    apiKey = apiKeyInput;
-  } else {
-    const { data: existing } = await admin.from("llm_settings").select("api_key").eq("id", true).maybeSingle();
-    apiKey = existing?.api_key ?? null;
+  // Base URL só é obrigatória (e usada) no provedor "compativel".
+  const apiKey = apiKeyInput || existing?.api_key || null;
+  const baseUrl =
+    provider === "compativel" ? baseUrlInput || existing?.base_url || null : baseUrlInput || null;
+  if (provider === "compativel" && !baseUrl) {
+    return {
+      error: "Informe a Base URL do endpoint compatível (ex.: http://localhost:11434/v1/chat/completions).",
+    };
   }
 
   const { error } = await admin.from("llm_settings").upsert(
@@ -35,6 +43,7 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
       provider,
       model,
       api_key: apiKey,
+      base_url: baseUrl,
       updated_at: new Date().toISOString(),
       updated_by: profile.id,
     },
@@ -55,23 +64,27 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
   const provider = (formData.get("provider") as string) || "";
   const model = ((formData.get("model") as string) || "").trim();
   const apiKeyInput = ((formData.get("api_key") as string) || "").trim();
+  const baseUrlInput = ((formData.get("base_url") as string) || "").trim();
 
   if (!isLlmProvider(provider)) return { error: "Escolha um provedor válido." };
   if (!model) return { error: "Informe um modelo." };
 
   const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("user_llm_settings")
+    .select("api_key, base_url")
+    .eq("profile_id", profile.id)
+    .maybeSingle();
 
-  // Campo de chave em branco = manter a chave já salva (não sobrescreve com "").
-  let apiKey: string | null | undefined;
-  if (apiKeyInput) {
-    apiKey = apiKeyInput;
-  } else {
-    const { data: existing } = await supabase
-      .from("user_llm_settings")
-      .select("api_key")
-      .eq("profile_id", profile.id)
-      .maybeSingle();
-    apiKey = existing?.api_key ?? null;
+  // Mesma semântica do padrão global: chave em branco mantém a salva; Base URL
+  // só é obrigatória no provedor "compativel".
+  const apiKey = apiKeyInput || existing?.api_key || null;
+  const baseUrl =
+    provider === "compativel" ? baseUrlInput || existing?.base_url || null : baseUrlInput || null;
+  if (provider === "compativel" && !baseUrl) {
+    return {
+      error: "Informe a Base URL do endpoint compatível (ex.: http://localhost:11434/v1/chat/completions).",
+    };
   }
 
   const { error } = await supabase.from("user_llm_settings").upsert(
@@ -80,6 +93,7 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
       provider,
       model,
       api_key: apiKey,
+      base_url: baseUrl,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "profile_id" }

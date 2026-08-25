@@ -24,7 +24,7 @@ npm run build    # build + typecheck — não precisa de env vars nem banco
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente Supabase do browser/servidor |
 | `SUPABASE_SERVICE_ROLE_KEY` | `admin.ts` — cron, export, gravações sem RLS |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | **mesmo** OAuth Web Client configurado no painel do Supabase (Auth → Providers → Google). O app troca o refresh token guardado em `google_tokens` por access token a cada chamada ao Classroom, porque o Supabase descarta o `provider_token`. Redirect URI: `https://<projeto>.supabase.co/auth/v1/callback` |
-| `GROQ_API_KEY` | só bootstrap do chatbot até existir chave salva (global em `llm_settings` ou pessoal em `user_llm_settings`) |
+| `GROQ_API_KEY` | só bootstrap do chatbot Groq até existir chave salva (global em `llm_settings` ou pessoal em `user_llm_settings`) |
 | `CRON_SECRET` | só na Vercel; injetado automaticamente como `Authorization: Bearer` na rota do cron |
 
 ## Migrations
@@ -42,9 +42,10 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
                            0013_study_goals.sql
 0007_llm_settings.sql      0014_student_tip_request.sql
                            0015_user_llm_settings.sql
+                           0016_llm_compat_base_url.sql
 ```
 
-> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta.
+> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta e a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria.
 
 ## Deploy (Vercel)
 

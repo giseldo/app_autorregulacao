@@ -15,15 +15,18 @@ export function LlmSettingsForm({
   initialProvider,
   initialModel,
   hasApiKey,
+  initialBaseUrl,
   variante = "global",
 }: {
   initialProvider: LlmProvider;
   initialModel: string;
   hasApiKey: boolean;
+  initialBaseUrl?: string;
   variante?: "global" | "pessoal";
 }) {
   const [provider, setProvider] = useState<LlmProvider>(initialProvider);
   const [model, setModel] = useState(initialModel);
+  const [baseUrl, setBaseUrl] = useState(initialBaseUrl ?? "");
   const [state, formAction, pending] = useActionState<LlmActionState, FormData>(
     variante === "pessoal" ? saveMyLlmSettings : saveLlmSettings,
     undefined
@@ -62,31 +65,67 @@ export function LlmSettingsForm({
 
         <div className="form-group">
           <label htmlFor={`${idp}-model-picker`}>Modelo</label>
-          <select
-            id={`${idp}-model-picker`}
-            className="form-control mb-2"
-            value={isPresetModel ? model : "__custom__"}
-            onChange={(e) => {
-              if (e.target.value !== "__custom__") setModel(e.target.value);
-            }}
-          >
-            {info.models.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-            <option value="__custom__">Outro (digitar manualmente)</option>
-          </select>
-          <input
-            id={`${idp}-model`}
-            name="model"
-            type="text"
-            className="form-control"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            placeholder={`ex: ${info.defaultModel}`}
-          />
+          {provider === "compativel" ? (
+            <input
+              id={`${idp}-model-picker`}
+              name="model"
+              type="text"
+              className="form-control"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              placeholder="ex: gpt-4o-mini, qwen2.5:7b (nome que o endpoint espera)"
+            />
+          ) : (
+            <>
+              <select
+                id={`${idp}-model-picker`}
+                className="form-control mb-2"
+                value={isPresetModel ? model : "__custom__"}
+                onChange={(e) => {
+                  if (e.target.value !== "__custom__") setModel(e.target.value);
+                }}
+              >
+                {info.models.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+                <option value="__custom__">Outro (digitar manualmente)</option>
+              </select>
+              <input
+                id={`${idp}-model`}
+                name="model"
+                type="text"
+                className="form-control"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder={`ex: ${info.defaultModel}`}
+              />
+            </>
+          )}
         </div>
+
+        {provider === "compativel" && (
+          <div className="form-group">
+            <label htmlFor={`${idp}-base_url`}>
+              Base URL do endpoint <span style={{ color: "var(--danger)" }}>*</span>
+            </label>
+            <input
+              id={`${idp}-base_url`}
+              name="base_url"
+              type="text"
+              className="form-control"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder="ex: http://localhost:11434/v1/chat/completions"
+              required
+            />
+            <p className="text-xs text-muted mt-1">
+              URL completa de chat/completions do serviço OpenAI-compatível (Ollama, vLLM, LM Studio, gateway da
+              instituição…).
+            </p>
+          </div>
+        )}
 
         <div className="form-group">
           <label htmlFor={`${idp}-api_key`}>

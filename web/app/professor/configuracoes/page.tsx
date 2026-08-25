@@ -59,6 +59,7 @@ export default async function ConfiguracoesPage() {
             initialProvider={minha.provider}
             initialModel={minha.model}
             hasApiKey={minha.hasApiKey}
+            initialBaseUrl={minha.baseUrl}
           />
         </div>
       </div>
@@ -77,6 +78,7 @@ export default async function ConfiguracoesPage() {
             initialProvider={llmSettings.provider}
             initialModel={llmSettings.model}
             hasApiKey={llmSettings.hasApiKey}
+            initialBaseUrl={llmSettings.baseUrl}
           />
         </div>
       </div>

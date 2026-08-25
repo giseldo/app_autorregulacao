@@ -65,6 +65,7 @@ export default async function AlunoPerfilPage() {
             initialProvider={minha.provider}
             initialModel={minha.model}
             hasApiKey={minha.hasApiKey}
+            initialBaseUrl={minha.baseUrl}
           />
         </div>
       </div>

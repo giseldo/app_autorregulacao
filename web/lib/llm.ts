@@ -3,8 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { LLM_PROVIDERS, DEFAULT_LLM_PROVIDER, isLlmProvider, type LlmProvider } from "@/lib/llmProviders";
 
 export class LlmNotConfiguredError extends Error {
-  constructor() {
-    super("Chatbot indisponível: nenhuma chave de API configurada em Configurações.");
+  constructor(message = "Chatbot indisponível: nenhuma chave de API configurada em Configurações.") {
+    super(message);
   }
 }
 
@@ -17,6 +17,9 @@ interface InternalSettings {
   provider: LlmProvider;
   model: string;
   apiKey: string | null;
+  /** Endpoint completo (chat/completions). Só preenchido para o provedor
+   * "compativel" — nos demais vale a URL fixa do catálogo. */
+  baseUrl: string | null;
 }
 
 /** De onde veio a configuração em vigor para uma conta:
@@ -28,7 +31,8 @@ export type LlmConfigSource = "pessoal" | "global" | "bootstrap";
 async function buildSettings(
   provider: string | null,
   model: string,
-  storedKey: string | null
+  storedKey: string | null,
+  storedBaseUrl: string | null
 ): Promise<InternalSettings> {
   const p: LlmProvider = provider && isLlmProvider(provider) ? provider : DEFAULT_LLM_PROVIDER;
   return {
@@ -37,6 +41,7 @@ async function buildSettings(
     // Fallback pro env var antigo (GROQ_API_KEY) enquanto não há chave salva —
     // mantém quem já tinha configurado via .env funcionando sem quebrar.
     apiKey: storedKey || (p === "groq" ? process.env.GROQ_API_KEY ?? null : null),
+    baseUrl: storedBaseUrl?.trim() || LLM_PROVIDERS[p].baseUrl || null,
   };
 }
 
@@ -45,7 +50,7 @@ async function buildSettings(
 async function getGlobalSettings(): Promise<InternalSettings> {
   const admin = createAdminClient();
   const { data } = await admin.from("llm_settings").select("*").eq("id", true).maybeSingle();
-  return buildSettings(data?.provider ?? null, data?.model || "", data?.api_key ?? null);
+  return buildSettings(data?.provider ?? null, data?.model || "", data?.api_key ?? null, data?.base_url ?? null);
 }
 
 /** Override pessoal da conta (user_llm_settings); null se não houver linha. */
@@ -53,7 +58,7 @@ async function getPersonalSettings(profileId: string): Promise<InternalSettings 
   const admin = createAdminClient();
   const { data } = await admin.from("user_llm_settings").select("*").eq("profile_id", profileId).maybeSingle();
   if (!data) return null;
-  return buildSettings(data.provider, data.model, data.api_key);
+  return buildSettings(data.provider, data.model, data.api_key, data.base_url);
 }
 
 /** Resolve a configuração EM VIGOR para uma conta. A pessoal vence quando tem
@@ -79,9 +84,10 @@ export async function getLlmSettingsPublic(): Promise<{
   provider: LlmProvider;
   model: string;
   hasApiKey: boolean;
+  baseUrl: string;
 }> {
   const s = await getGlobalSettings();
-  return { provider: s.provider, model: s.model, hasApiKey: !!s.apiKey };
+  return { provider: s.provider, model: s.model, hasApiKey: !!s.apiKey, baseUrl: s.baseUrl ?? "" };
 }
 
 /** Campos seguros da configuração PESSOAL de uma conta, mais o aviso de qual
@@ -91,6 +97,7 @@ export async function getMyLlmSettingsPublic(profileId: string): Promise<{
   provider: LlmProvider;
   model: string;
   hasApiKey: boolean;
+  baseUrl: string;
   source: LlmConfigSource;
 }> {
   const [adminResult, ativa] = await Promise.all([
@@ -98,7 +105,7 @@ export async function getMyLlmSettingsPublic(profileId: string): Promise<{
       const admin = createAdminClient();
       const { data } = await admin
         .from("user_llm_settings")
-        .select("provider, model, api_key")
+        .select("provider, model, api_key, base_url")
         .eq("profile_id", profileId)
         .maybeSingle();
       return data;
@@ -113,6 +120,7 @@ export async function getMyLlmSettingsPublic(profileId: string): Promise<{
     provider: adminResult ? fallbackProvider : ativa.settings.provider,
     model: adminResult?.model || "",
     hasApiKey: !!adminResult?.api_key,
+    baseUrl: adminResult?.base_url ?? "",
     source: ativa.source,
   };
 }
@@ -122,11 +130,17 @@ export async function chatWithLlm(
   profileId?: string
 ): Promise<string> {
   const { settings } = await resolveLlmSettings(profileId);
-  const { provider, model, apiKey } = settings;
+  const { provider, model, apiKey, baseUrl } = settings;
   if (!apiKey) throw new LlmNotConfiguredError();
 
   const info = LLM_PROVIDERS[provider];
-  const res = await fetch(info.baseUrl, {
+  if (!baseUrl) {
+    throw new LlmNotConfiguredError(
+      "Endpoint não configurado: informe a Base URL do provedor compatível em Configurações."
+    );
+  }
+
+  const res = await fetch(baseUrl, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,

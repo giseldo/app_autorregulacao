@@ -20,7 +20,8 @@ Organizadas por papel. Tudo o que o aluno vê depende do aceite do TCLE; tudo qu
 
 ### Configuração
 - **Meu chatbot** (`/professor/configuracoes` e `/aluno/perfil`) — qualquer conta pode definir provedor/modelo/chave **pessoais** (`user_llm_settings`), que vencem o padrão do app; há botão para voltar ao padrão.
-- **Padrão do app** (`/professor/configuracoes`) — provedor (Groq/OpenRouter), modelo e chave globais na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap. Precedência: pessoal → global → bootstrap.
+- **Padrão do app** (`/professor/configuracoes`) — provedor global na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap. Precedência: pessoal → global → bootstrap.
+- **Provedores suportados** (todos via protocolo OpenAI de chat/completions): Groq, DeepSeek, OpenRouter, xAI (Grok) e **OpenAI compatível** — endpoint próprio informando a Base URL completa (Ollama, vLLM, LM Studio, gateways; coluna `base_url`, migration 0016).
 
 ## Aluno
 

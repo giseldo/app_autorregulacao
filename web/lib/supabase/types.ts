@@ -170,6 +170,7 @@ export type LlmSettingsRow = {
   provider: string;
   model: string;
   api_key: string | null;
+  base_url: string | null;
   updated_at: string;
   updated_by: string | null;
 };
@@ -179,6 +180,7 @@ export type UserLlmSettingsRow = {
   provider: string;
   model: string;
   api_key: string | null;
+  base_url: string | null;
   updated_at: string;
 };
 
