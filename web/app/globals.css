@@ -1772,3 +1772,21 @@ html:has(.lp) {
     transition: none !important;
   }
 }
+
+/* Impressao / PDF (relatorio da turma em professor/turma/relatorio): tira a
+   navegacao e deixa o conteudo limpo, preto no branco. */
+@media print {
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+  .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

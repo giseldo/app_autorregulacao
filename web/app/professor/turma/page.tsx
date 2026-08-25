@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SyncCourseForm } from "@/components/SyncCourseForm";
@@ -13,9 +14,16 @@ export default async function TurmaPage() {
 
   return (
     <>
-      <div className="page-header">
-        <h2>Turma 🏫</h2>
-        <p>Sincronize sua turma do Google Classroom para carregar a lista de alunos.</p>
+      <div className="page-header flex justify-between items-center" style={{ flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2>Turma 🏫</h2>
+          <p>Sincronize sua turma do Google Classroom para carregar a lista de alunos.</p>
+        </div>
+        {courses && courses.length > 0 && (
+          <Link href="/professor/turma/relatorio" className="btn btn-secondary btn-sm">
+            📄 Relatório da turma (PDF)
+          </Link>
+        )}
       </div>
 
       {courses && courses.length > 0 && (
