@@ -146,25 +146,28 @@ export async function suggestGoal(): Promise<GoalSuggestion> {
   try {
     const contexto = await buildStudentContext(profile.id);
     const listaConstructos = ALL_CONSTRUCTS.map((c) => `"${c.constructo}" (${c.label})`).join(", ");
-    const resposta = await chatWithLlm([
-      {
-        role: "system",
-        content:
-          "Você é um orientador acadêmico que ajuda universitários a criar metas de estudo PEQUENAS, " +
-          "concretas e verificáveis (dá para dizer no fim da semana se aconteceu ou não). " +
-          "Responda SOMENTE com um objeto JSON válido, sem nenhum texto fora dele, no formato: " +
-          '{"titulo": "...", "detalhe": "...", "constructo": "..."}. ' +
-          '"titulo" é uma frase curta de ação (máx. 80 caracteres); "detalhe" diz quando/onde/como em uma frase; ' +
-          `"constructo" é exatamente UM destes valores: ${listaConstructos}.`,
-      },
-      {
-        role: "user",
-        content:
-          contexto +
-          "\n\nProponha UMA meta para os próximos 7 dias mirando o construto mais baixo listado acima. " +
-          'Responda só o JSON: {"titulo": "...", "detalhe": "...", "constructo": "..."}.',
-      },
-    ]);
+    const resposta = await chatWithLlm(
+      [
+        {
+          role: "system",
+          content:
+            "Você é um orientador acadêmico que ajuda universitários a criar metas de estudo PEQUENAS, " +
+            "concretas e verificáveis (dá para dizer no fim da semana se aconteceu ou não). " +
+            "Responda SOMENTE com um objeto JSON válido, sem nenhum texto fora dele, no formato: " +
+            '{"titulo": "...", "detalhe": "...", "constructo": "..."}. ' +
+            '"titulo" é uma frase curta de ação (máx. 80 caracteres); "detalhe" diz quando/onde/como em uma frase; ' +
+            `"constructo" é exatamente UM destes valores: ${listaConstructos}.`,
+        },
+        {
+          role: "user",
+          content:
+            contexto +
+            "\n\nProponha UMA meta para os próximos 7 dias mirando o construto mais baixo listado acima. " +
+            'Responda só o JSON: {"titulo": "...", "detalhe": "...", "constructo": "..."}.',
+        },
+      ],
+      profile.id
+    );
 
     const json = extrairJson(resposta);
     const titulo = typeof json?.titulo === "string" ? json.titulo.trim().slice(0, 140) : "";

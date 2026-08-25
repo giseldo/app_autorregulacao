@@ -1,15 +1,24 @@
 import { requireProfile } from "@/lib/auth";
 import { getActiveCourse } from "@/lib/professorData";
-import { getLlmSettingsPublic } from "@/lib/llm";
+import { getLlmSettingsPublic, getMyLlmSettingsPublic } from "@/lib/llm";
 import { LlmSettingsForm } from "@/components/LlmSettingsForm";
 import { AutoTipTestButton } from "@/components/AutoTipTestButton";
 import { AutoTipRunButton } from "@/components/AutoTipRunButton";
 import { RoleSwitcher } from "@/components/RoleSwitcher";
 
+const ROTULO_FONTE: Record<string, string> = {
+  pessoal: "🔑 usando SUA configuração pessoal",
+  global: "🌐 usando o padrão do app",
+  bootstrap: "⚠️ sem chave salva — bootstrap via GROQ_API_KEY (ou indisponível)",
+};
+
 export default async function ConfiguracoesPage() {
   const { profile } = await requireProfile("professor");
   const course = await getActiveCourse(profile.id);
-  const llmSettings = await getLlmSettingsPublic();
+  const [llmSettings, minha] = await Promise.all([
+    getLlmSettingsPublic(),
+    getMyLlmSettingsPublic(profile.id),
+  ]);
 
   return (
     <>
@@ -29,14 +38,42 @@ export default async function ConfiguracoesPage() {
 
       <div className="card mb-4">
         <div className="card-header">
-          <h3>Chatbot (modelo LLM)</h3>
+          <h3>Meu chatbot (só para esta conta)</h3>
+          <span className="text-xs text-muted">{ROTULO_FONTE[minha.source]}</span>
         </div>
         <div className="card-body">
           <p className="text-sm mb-3">
-            O botão de chat 💬 no canto da tela (visível para aluno e professor) é respondido pelo provedor e
-            modelo escolhidos aqui. Vale pra turma toda — é uma configuração única do app, não por professor.
+            Configure um provedor/modelo/chave <strong>para você</strong>: passa a valer para o seu chat 💬 e para
+            as sugestões de meta geradas com IA nas suas contas, sem mexer nos outros usuários. Se você não
+            configurar nada (ou remover), vale o padrão do app abaixo.
+          </p>
+          {minha.temPessoal && (
+            <p className="text-xs text-muted mb-3">
+              Configuração pessoal salva: <strong>{minha.provider}</strong> · modelo{" "}
+              <strong>{minha.model || "—"}</strong>
+              {minha.hasApiKey ? " · chave configurada" : " · sem chave própria (cai no padrão)"}
+            </p>
+          )}
+          <LlmSettingsForm
+            variante="pessoal"
+            initialProvider={minha.provider}
+            initialModel={minha.model}
+            hasApiKey={minha.hasApiKey}
+          />
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Padrão do app (todas as contas)</h3>
+        </div>
+        <div className="card-body">
+          <p className="text-sm mb-3">
+            É o que vale para quem <strong>não</strong> tem configuração pessoal — inclusive os alunos. Mudar aqui
+            afeta todo mundo que não fez override; a configuração pessoal de cada conta sempre vence.
           </p>
           <LlmSettingsForm
+            variante="global"
             initialProvider={llmSettings.provider}
             initialModel={llmSettings.model}
             hasApiKey={llmSettings.hasApiKey}

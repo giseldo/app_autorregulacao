@@ -19,7 +19,8 @@ Organizadas por papel. Tudo o que o aluno vê depende do aceite do TCLE; tudo qu
 - **Relatório PDF** (`/professor/turma/relatorio`) — versão de impressão com identificação da turma, resumo, situação por aluno, médias por construto, α e avaliação das recomendações. O navegador ("Salvar como PDF" na janela de impressão) faz a conversão.
 
 ### Configuração
-- **Chatbot** (`/professor/configuracoes`) — provedor (Groq/OpenRouter), modelo e chave ficam na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap.
+- **Meu chatbot** (`/professor/configuracoes` e `/aluno/perfil`) — qualquer conta pode definir provedor/modelo/chave **pessoais** (`user_llm_settings`), que vencem o padrão do app; há botão para voltar ao padrão.
+- **Padrão do app** (`/professor/configuracoes`) — provedor (Groq/OpenRouter), modelo e chave globais na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap. Precedência: pessoal → global → bootstrap.
 
 ## Aluno
 

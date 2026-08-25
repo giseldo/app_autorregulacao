@@ -71,7 +71,8 @@ export async function POST(request: Request) {
   ];
 
   try {
-    const reply = await chatWithLlm(promptSent);
+    // user.id ativa o override pessoal (user_llm_settings) quando existir.
+    const reply = await chatWithLlm(promptSent, user.id);
     return NextResponse.json({ reply, promptSent });
   } catch (e) {
     const status = e instanceof LlmNotConfiguredError ? 503 : 500;

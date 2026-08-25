@@ -174,6 +174,14 @@ export type LlmSettingsRow = {
   updated_by: string | null;
 };
 
+export type UserLlmSettingsRow = {
+  profile_id: string;
+  provider: string;
+  model: string;
+  api_key: string | null;
+  updated_at: string;
+};
+
 type Table<Row, Insert, Update = Partial<Insert>> = {
   Row: Row;
   Insert: Insert;
@@ -224,6 +232,10 @@ export type Database = {
         }
       >;
       llm_settings: Table<LlmSettingsRow, Partial<LlmSettingsRow> & { id: true }>;
+      user_llm_settings: Table<
+        UserLlmSettingsRow,
+        Partial<UserLlmSettingsRow> & { profile_id: string; provider: string; model: string }
+      >;
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

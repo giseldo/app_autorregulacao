@@ -1,10 +1,18 @@
 import { requireProfile } from "@/lib/auth";
 import { RoleSwitcher } from "@/components/RoleSwitcher";
 import { consentedAt, TCLE_TEXTO, TCLE_VERSAO } from "@/lib/consent";
+import { getMyLlmSettingsPublic } from "@/lib/llm";
+import { LlmSettingsForm } from "@/components/LlmSettingsForm";
+
+const ROTULO_FONTE: Record<string, string> = {
+  pessoal: "🔑 usando SUA configuração pessoal",
+  global: "🌐 usando o padrão do app",
+  bootstrap: "⚠️ sem chave salva — bootstrap via GROQ_API_KEY (ou indisponível)",
+};
 
 export default async function AlunoPerfilPage() {
   const { profile } = await requireProfile("aluno");
-  const aceiteEm = await consentedAt(profile.id);
+  const [aceiteEm, minha] = await Promise.all([consentedAt(profile.id), getMyLlmSettingsPublic(profile.id)]);
 
   return (
     <>
@@ -31,6 +39,33 @@ export default async function AlunoPerfilPage() {
         </div>
         <div className="card-body">
           <RoleSwitcher role="aluno" />
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Meu chatbot (só para esta conta)</h3>
+          <span className="text-xs text-muted">{ROTULO_FONTE[minha.source]}</span>
+        </div>
+        <div className="card-body">
+          <p className="text-sm mb-3">
+            O chat 💬 normalmente usa o provedor configurado pelo professor. Se você preferir, configure aqui a
+            sua própria combinação de provedor/modelo/chave — ela vale só para você. Opcional: sem isso o padrão
+            do app continua funcionando.
+          </p>
+          {minha.temPessoal && (
+            <p className="text-xs text-muted mb-3">
+              Configuração pessoal salva: <strong>{minha.provider}</strong> · modelo{" "}
+              <strong>{minha.model || "—"}</strong>
+              {minha.hasApiKey ? " · chave configurada" : " · sem chave própria (cai no padrão)"}
+            </p>
+          )}
+          <LlmSettingsForm
+            variante="pessoal"
+            initialProvider={minha.provider}
+            initialModel={minha.model}
+            hasApiKey={minha.hasApiKey}
+          />
         </div>
       </div>
 

@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { isLlmProvider } from "@/lib/llmProviders";
 
 export type LlmActionState = { error?: string; success?: string } | undefined;
@@ -41,4 +43,73 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
 
   if (error) return { error: error.message };
   return { success: "Configuração do chatbot salva." };
+}
+
+/** Salva a configuração PESSOAL do perfil logado (override em user_llm_settings).
+ * Vale para aluno e professor: o chatbot e a sugestão de meta passam a usar
+ * esta conta com precedência sobre o padrão global. Escrita via client de
+ * sessão — a RLS (migration 0015) garante que cada um mexe só na própria linha. */
+export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormData): Promise<LlmActionState> {
+  const { profile } = await requireProfile();
+
+  const provider = (formData.get("provider") as string) || "";
+  const model = ((formData.get("model") as string) || "").trim();
+  const apiKeyInput = ((formData.get("api_key") as string) || "").trim();
+
+  if (!isLlmProvider(provider)) return { error: "Escolha um provedor válido." };
+  if (!model) return { error: "Informe um modelo." };
+
+  const supabase = await createClient();
+
+  // Campo de chave em branco = manter a chave já salva (não sobrescreve com "").
+  let apiKey: string | null | undefined;
+  if (apiKeyInput) {
+    apiKey = apiKeyInput;
+  } else {
+    const { data: existing } = await supabase
+      .from("user_llm_settings")
+      .select("api_key")
+      .eq("profile_id", profile.id)
+      .maybeSingle();
+    apiKey = existing?.api_key ?? null;
+  }
+
+  const { error } = await supabase.from("user_llm_settings").upsert(
+    {
+      profile_id: profile.id,
+      provider,
+      model,
+      api_key: apiKey,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "profile_id" }
+  );
+
+  if (error) {
+    if (/user_llm_settings/.test(error.message)) {
+      return {
+        error:
+          "A tabela de configuração pessoal não existe neste banco ainda — rode a migration " +
+          "supabase/migrations/0015_user_llm_settings.sql no projeto Supabase.",
+      };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/professor/configuracoes");
+  revalidatePath("/aluno/perfil");
+  return { success: "Configuração pessoal salva — ela passa a valer para o seu chatbot." };
+}
+
+/** Remove o override pessoal; a conta volta a usar o padrão global do app. */
+export async function clearMyLlmSettings(): Promise<LlmActionState> {
+  const { profile } = await requireProfile();
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("user_llm_settings").delete().eq("profile_id", profile.id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/professor/configuracoes");
+  revalidatePath("/aluno/perfil");
+  return { success: "Configuração pessoal removida — você usa agora o padrão do app." };
 }
