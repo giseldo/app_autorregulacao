@@ -2,7 +2,8 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getGoalsForStudent } from "@/lib/goals";
 import { ALL_CONSTRUCTS, constructDef } from "@/lib/mslq";
-import { CheckinForm, CloseGoalButtons, CreateGoalForm } from "@/components/GoalForms";
+import { CheckinForm, CloseGoalButtons } from "@/components/GoalForms";
+import { GoalCreationPanel } from "@/components/GoalCreationPanel";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -44,7 +45,7 @@ export default async function MetasPage() {
           <h3>Nova meta</h3>
         </div>
         <div className="card-body">
-          <CreateGoalForm
+          <GoalCreationPanel
             construtos={ALL_CONSTRUCTS.map((c) => ({ constructo: c.constructo, label: c.label, icon: c.icon }))}
             recomendacoes={recomendacoes ?? []}
           />

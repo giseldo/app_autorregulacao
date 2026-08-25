@@ -16,10 +16,14 @@ function Feedback({ state }: { state: GoalActionState }) {
 export function CreateGoalForm({
   construtos,
   recomendacoes,
+  inicial,
 }: {
   construtos: { constructo: string; label: string; icon: string }[];
   /** Sugestões recebidas, para a meta poder nascer ligada a uma delas. */
   recomendacoes: { id: string; title: string; constructo: string | null }[];
+  /** Valores pré-preenchidos (ex.: sugestão da IA). O pai remonta o form via
+   * `key` quando eles mudam — defaultValue só é lido na primeira renderização. */
+  inicial?: { titulo?: string; detalhe?: string; constructo?: string };
 }) {
   const [state, formAction, pending] = useActionState<GoalActionState, FormData>(createGoal, undefined);
 
@@ -32,6 +36,7 @@ export function CreateGoalForm({
           name="titulo"
           className="form-control"
           placeholder="Ex: estudar 40 minutos por dia, de segunda a quinta"
+          defaultValue={inicial?.titulo}
           required
         />
       </div>
@@ -44,6 +49,7 @@ export function CreateGoalForm({
           className="form-control"
           rows={2}
           placeholder="Ex: sempre depois do almoço, na biblioteca, com o celular no silencioso"
+          defaultValue={inicial?.detalhe}
         />
       </div>
 
@@ -54,7 +60,7 @@ export function CreateGoalForm({
         </div>
         <div className="form-group">
           <label htmlFor="constructo">O que quer melhorar (opcional)</label>
-          <select id="constructo" name="constructo" className="form-control" defaultValue="">
+          <select id="constructo" name="constructo" className="form-control" defaultValue={inicial?.constructo ?? ""}>
             <option value="">—</option>
             {construtos.map((c) => (
               <option key={c.constructo} value={c.constructo}>

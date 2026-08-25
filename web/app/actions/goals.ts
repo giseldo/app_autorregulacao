@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveCourseForStudent } from "@/lib/studentData";
+import { buildStudentContext } from "@/lib/chatContext";
+import { chatWithLlm, LlmNotConfiguredError } from "@/lib/llm";
+import { ALL_CONSTRUCTS } from "@/lib/mslq";
 
 export type GoalActionState = { error?: string; success?: string } | undefined;
 
@@ -108,4 +111,80 @@ export async function closeGoal(_prev: GoalActionState, formData: FormData): Pro
 
   revalidatePath("/aluno/metas");
   return { success: status === "concluida" ? "Meta concluída! 🎉" : "Meta encerrada." };
+}
+
+export type GoalSuggestion = {
+  error?: string;
+  titulo?: string;
+  detalhe?: string;
+  constructo?: string;
+  constructoLabel?: string;
+};
+
+const CONSTRUCTOS_VALIDOS = new Set(ALL_CONSTRUCTS.map((c) => c.constructo));
+
+/** Extrai o primeiro objeto JSON de uma resposta do LLM, tolerando blocos de
+ * código e texto ao redor — modelos pequenos raramente obedecem 100%. */
+function extrairJson(texto: string): Record<string, unknown> | null {
+  const inicio = texto.indexOf("{");
+  const fim = texto.lastIndexOf("}");
+  if (inicio === -1 || fim <= inicio) return null;
+  try {
+    return JSON.parse(texto.slice(inicio, fim + 1)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Sugere UMA meta de estudo com o LLM configurado pelo professor, usando o
+ * mesmo contexto real do chatbot (escores, construtos baixos, sugestões já
+ * recebidas). Não grava nada: a sugestão vai para o formulário e o aluno
+ * decide — a meta criada continua sendo dele. */
+export async function suggestGoal(): Promise<GoalSuggestion> {
+  const { profile } = await requireProfile("aluno");
+
+  try {
+    const contexto = await buildStudentContext(profile.id);
+    const listaConstructos = ALL_CONSTRUCTS.map((c) => `"${c.constructo}" (${c.label})`).join(", ");
+    const resposta = await chatWithLlm([
+      {
+        role: "system",
+        content:
+          "Você é um orientador acadêmico que ajuda universitários a criar metas de estudo PEQUENAS, " +
+          "concretas e verificáveis (dá para dizer no fim da semana se aconteceu ou não). " +
+          "Responda SOMENTE com um objeto JSON válido, sem nenhum texto fora dele, no formato: " +
+          '{"titulo": "...", "detalhe": "...", "constructo": "..."}. ' +
+          '"titulo" é uma frase curta de ação (máx. 80 caracteres); "detalhe" diz quando/onde/como em uma frase; ' +
+          `"constructo" é exatamente UM destes valores: ${listaConstructos}.`,
+      },
+      {
+        role: "user",
+        content:
+          contexto +
+          "\n\nProponha UMA meta para os próximos 7 dias mirando o construto mais baixo listado acima. " +
+          'Responda só o JSON: {"titulo": "...", "detalhe": "...", "constructo": "..."}.',
+      },
+    ]);
+
+    const json = extrairJson(resposta);
+    const titulo = typeof json?.titulo === "string" ? json.titulo.trim().slice(0, 140) : "";
+    if (!json || !titulo) {
+      return { error: "A resposta do modelo veio num formato inesperado. Tente novamente." };
+    }
+
+    const detalhe = typeof json?.detalhe === "string" ? json.detalhe.trim().slice(0, 240) : undefined;
+    const constructoBruto = typeof json?.constructo === "string" ? json.constructo.trim() : "";
+    // Se o modelo inventou um construto fora da lista, seguimos sem ele — a
+    // meta vale mais que a etiqueta.
+    const constructo = CONSTRUCTOS_VALIDOS.has(constructoBruto) ? constructoBruto : undefined;
+    const constructoLabel = constructo
+      ? ALL_CONSTRUCTS.find((c) => c.constructo === constructo)?.label
+      : undefined;
+
+    return { titulo, detalhe, constructo, constructoLabel };
+  } catch (e) {
+    if (e instanceof LlmNotConfiguredError) return { error: e.message };
+    console.error("[goals] falha ao sugerir meta:", e);
+    return { error: "Não consegui gerar a sugestão agora. Tente novamente em instantes." };
+  }
 }
