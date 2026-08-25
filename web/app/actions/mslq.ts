@@ -84,15 +84,23 @@ export async function submitMslqApplication(
 }
 
 /** Registra o aceite do TCLE em vigor para o aluno logado. Idempotente: se ele
- * já aceitou esta versão, não faz nada (a PK é profile_id + versão). */
-export async function acceptConsent(): Promise<void> {
+ * já aceitou esta versão, não faz nada (a PK é profile_id + versão). Devolve
+ * erro (em vez de engolir) — se o aceite não grava, o aluno fica preso na tela
+ * do termo e precisa saber o porquê. */
+export async function acceptConsent(): Promise<{ error?: string }> {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  await supabase
+  const { error } = await supabase
     .from("consents")
     .upsert({ profile_id: profile.id, versao: TCLE_VERSAO }, { onConflict: "profile_id,versao" });
 
+  if (error) {
+    console.error("[consent] falha ao registrar aceite:", error);
+    return { error: "Não foi possível registrar o seu aceite. Tente novamente e, se persistir, avise o professor." };
+  }
+
   revalidatePath("/aluno/questionario");
   revalidatePath("/aluno/perfil");
+  return {};
 }

@@ -37,8 +37,10 @@ export const TCLE_TEXTO: { titulo: string; paragrafos: string[] } = {
   ],
 };
 
-/** Código do Postgres para "relação não existe" (chega via PostgREST). */
-const UNDEFINED_TABLE = "42P01";
+/** Códigos que indicam "tabela não existe": o SQLSTATE 42P01 e o PGRST205,
+ * que é o que o PostgREST/Supabase realmente devolve quando a relação falta
+ * no cache de schema (o 42P01 puro quase nunca chega ao cliente). */
+const MISSING_TABLE_CODES = new Set(["42P01", "PGRST205"]);
 
 /**
  * Se o participante já aceitou a versão em vigor do termo.
@@ -57,7 +59,7 @@ export async function hasConsented(profileId: string): Promise<boolean> {
     .eq("versao", TCLE_VERSAO)
     .maybeSingle();
 
-  if (error?.code === UNDEFINED_TABLE) {
+  if (error?.code != null && MISSING_TABLE_CODES.has(error.code)) {
     console.warn(
       "[consent] tabela consents não existe — rode supabase/migrations/0012_consents.sql. " +
         "Enquanto isso o termo não é exigido."

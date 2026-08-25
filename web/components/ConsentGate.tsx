@@ -19,6 +19,7 @@ export function ConsentGate({
   versao: string;
 }) {
   const [marcado, setMarcado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   return (
@@ -51,11 +52,23 @@ export function ConsentGate({
             type="button"
             className="btn btn-primary"
             disabled={!marcado || pending}
-            onClick={() => startTransition(() => acceptConsent())}
+            onClick={() =>
+              startTransition(async () => {
+                setErro(null);
+                const res = await acceptConsent();
+                if (res?.error) setErro(res.error);
+              })
+            }
           >
             {pending ? "Registrando…" : "Concordo e quero responder"}
           </button>
         </div>
+
+        {erro && (
+          <p className="text-sm mt-3" style={{ color: "#b91c1c" }} role="alert">
+            {erro}
+          </p>
+        )}
 
         <p className="text-xs text-muted mt-3">
           Seu aceite fica registrado com a data e a versão do termo. Você pode pedir a retirada dos seus dados a
