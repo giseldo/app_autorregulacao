@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
-import { getActiveCourse, getCourseOverview, getConstructTimeline } from "@/lib/professorData";
+import {
+  getActiveCourse,
+  getCourseOverview,
+  getConstructTimeline,
+  getProfessorAlerts,
+} from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { BarChart } from "@/components/charts/BarChart";
@@ -50,7 +55,10 @@ export default async function DashboardPage() {
   }
 
   const { students } = await getCourseOverview(course.id);
-  const timeline = await getConstructTimeline(course.id);
+  const [timeline, alertas] = await Promise.all([
+    getConstructTimeline(course.id),
+    getProfessorAlerts(course.id, course.limite),
+  ]);
   const withData = students.filter((s) => s.latest !== null);
   const avgAll = withData.length
     ? withData.reduce((acc, s) => acc + (s.overallScore ?? 0), 0) / withData.length
@@ -198,6 +206,38 @@ export default async function DashboardPage() {
           <div>
             <strong>Alunos que precisam de atenção:</strong> {atRisk.map((s) => s.name).join(", ")}.
             Considere enviar sugestões personalizadas.
+          </div>
+        </div>
+      )}
+
+      {alertas.length > 0 && (
+        <div className="card mb-4" style={{ borderLeft: "4px solid var(--danger)" }}>
+          <div className="card-header">
+            <h3>Sinais de atenção 🚨</h3>
+            <span className="text-xs text-muted">{alertas.length} alerta(s)</span>
+          </div>
+          <div className="card-body">
+            {alertas.map((a, i) => (
+              <Link
+                key={`${a.studentId}-${a.type}-${i}`}
+                href={`/professor/alunos/${a.studentId}`}
+                className="history-item"
+                style={{ display: "block", color: "inherit", textDecoration: "none" }}
+              >
+                <div className="history-date">
+                  {a.severity === "alta" ? "🔴" : "🟡"}{" "}
+                  {a.type === "queda" ? "Queda de escore" : "Metas abandonadas"}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold">{a.name}</div>
+                  <div className="text-xs text-muted">{a.detail}</div>
+                </div>
+              </Link>
+            ))}
+            <p className="text-xs text-muted mt-3">
+              Queda = escore geral caiu mais de 0,5 ponto entre as duas aplicações mais recentes. Metas = duas ou
+              mais metas encerradas como abandonadas. Clique para abrir o perfil do aluno.
+            </p>
           </div>
         </div>
       )}

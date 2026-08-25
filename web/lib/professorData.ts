@@ -439,6 +439,133 @@ export async function getConstructTimeline(courseId: string): Promise<ConstructT
     }));
 }
 
+export interface ProfessorAlert {
+  /** "queda" = escore geral caiu entre as duas aplicações mais recentes;
+   * "metas" = histórico repetido de metas abandonadas. */
+  type: "queda" | "metas";
+  severity: "alta" | "media";
+  studentId: string;
+  name: string;
+  email: string;
+  detail: string;
+}
+
+/** Queda considerada relevante no escore geral (escala 1–7) entre as duas
+ * últimas aplicações do mesmo aluno. */
+const QUEDA_THRESHOLD = 0.5;
+
+/** Metas abandonadas consecutivas que disparam o alerta de desengajamento. */
+const METAS_ABANDONADAS_MIN = 2;
+
+/** Sinais proativos de atenção: o professor não deveria precisar abrir aluno
+ * por aluno para descobrir quem piorou ou quem desistiu das metas.
+ *
+ * - queda: compara o escore geral das duas aplicações mais recentes de cada
+ *   matriculado (mesmo incluído no timeline acima);
+ * - metas: conta metas encerradas como "abandonada".
+ */
+export async function getProfessorAlerts(courseId: string, limite: number): Promise<ProfessorAlert[]> {
+  const supabase = await createClient();
+
+  const [{ data: enrollments }, { data: goals }] = await Promise.all([
+    supabase.from("enrollments").select("student_id, profiles(id, name, email)").eq("course_id", courseId),
+    supabase
+      .from("study_goals")
+      .select("student_id, status")
+      .eq("status", "abandonada"),
+  ]);
+
+  const matriculados = (enrollments ?? [])
+    .map((e) => (e as unknown as { profiles: { id: string; name: string; email: string } | null }).profiles)
+    .filter((p): p is { id: string; name: string; email: string } => p !== null);
+  const byId = new Map(matriculados.map((p) => [p.id, p]));
+  const studentIds = matriculados.map((p) => p.id);
+  const alerts: ProfessorAlert[] = [];
+  if (studentIds.length === 0) return alerts;
+
+  // --- queda entre as duas aplicações mais recentes ---
+  const [{ data: apps }, { data: questions }] = await Promise.all([
+    supabase
+      .from("mslq_applications")
+      .select("id, student_id, applied_at")
+      .in("student_id", studentIds)
+      .order("applied_at", { ascending: true }),
+    supabase.from("mslq_questions").select("*"),
+  ]);
+
+  const appIds = (apps ?? []).map((a) => a.id);
+  const { data: answers } = appIds.length
+    ? await supabase.from("mslq_answers").select("*").in("application_id", appIds)
+    : { data: [] };
+
+  const answersByApp = new Map<string, Record<string, number>>();
+  for (const a of answers ?? []) {
+    const row = answersByApp.get(a.application_id) ?? {};
+    row[a.id_questao] = a.valor;
+    answersByApp.set(a.application_id, row);
+  }
+
+  function escoreGeral(appId: string): number | null {
+    const scores = scoreConstructs(questions ?? [], answersByApp.get(appId) ?? {});
+    const vals = Object.values(scores);
+    if (vals.length === 0) return null;
+    return vals.reduce((x, y) => x + y, 0) / vals.length;
+  }
+
+  const lastTwoByStudent = new Map<string, { prev: number | null; last: number | null; at: string }>();
+  for (const app of apps ?? []) {
+    // Aplicações importadas por e-mail (student_id null) não têm perfil para
+    // linkar o alerta — saem da análise de queda.
+    if (app.student_id == null || !byId.has(app.student_id)) continue;
+    lastTwoByStudent.set(app.student_id, {
+      prev: lastTwoByStudent.get(app.student_id)?.last ?? null,
+      last: escoreGeral(app.id),
+      at: app.applied_at,
+    });
+  }
+
+  for (const [studentId, { prev, last, at }] of lastTwoByStudent) {
+    const profile = byId.get(studentId);
+    if (!profile || prev == null || last == null) continue;
+    const diff = last - prev;
+    if (diff < -QUEDA_THRESHOLD) {
+      alerts.push({
+        type: "queda",
+        severity: last < limite ? "alta" : "media",
+        studentId,
+        name: profile.name,
+        email: profile.email,
+        detail: `Escore geral caiu ${Math.abs(diff).toFixed(1)} ponto(s) na aplicação de ${fmtDateBR(at)} (${prev.toFixed(1)} → ${last.toFixed(1)}).`,
+      });
+    }
+  }
+
+  // --- metas abandonadas repetidas ---
+  const abandonadasPorAluno = new Map<string, number>();
+  for (const g of goals ?? []) {
+    if (!byId.has(g.student_id)) continue;
+    abandonadasPorAluno.set(g.student_id, (abandonadasPorAluno.get(g.student_id) ?? 0) + 1);
+  }
+  for (const [studentId, count] of abandonadasPorAluno) {
+    if (count < METAS_ABANDONADAS_MIN) continue;
+    const profile = byId.get(studentId)!;
+    alerts.push({
+      type: "metas",
+      severity: "media",
+      studentId,
+      name: profile.name,
+      email: profile.email,
+      detail: `${count} metas já foram encerradas como abandonadas — vale uma conversa sobre metas menores e mais realistas.`,
+    });
+  }
+
+  return alerts.sort((a, b) => (a.severity === b.severity ? a.name.localeCompare(b.name, "pt-BR") : a.severity === "alta" ? -1 : 1));
+}
+
+function fmtDateBR(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR");
+}
+
 export interface LongFormatRow {
   participante: string;
   rodada: string;
