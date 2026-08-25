@@ -31,6 +31,11 @@ function rateColor(rate: number) {
   return "var(--danger)";
 }
 
+function studentDeliveryRate(student: { turnedIn: number; pending: number }): number | null {
+  const total = student.turnedIn + student.pending;
+  return total > 0 ? student.turnedIn / total : null;
+}
+
 export default async function DashboardInteracaoPage() {
   const { profile } = await requireProfile("professor");
   const course = await getActiveCourse(profile.id);
@@ -80,8 +85,7 @@ export default async function DashboardInteracaoPage() {
     {
       key: "entrega",
       label: "Taxa de entrega",
-      valor: (s: { turnedIn: number; pending: number }) =>
-        s.turnedIn + s.pending > 0 ? s.turnedIn / (s.turnedIn + s.pending) : null,
+      valor: studentDeliveryRate,
     },
     { key: "atrasos", label: "Entregas atrasadas", valor: (s: { late: number }) => s.late },
     { key: "nota", label: "Nota média", valor: (s: { avgGrade: number | null }) => s.avgGrade },
@@ -331,26 +335,48 @@ export default async function DashboardInteracaoPage() {
                       <th>Aluno</th>
                       <th>Entregues</th>
                       <th>Pendentes</th>
+                      <th>Percentual entregue</th>
                       <th>Atrasos</th>
                       <th>Nota média</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.students.map((s) => (
-                      <tr key={s.email}>
-                        <td>{s.name}</td>
-                        <td>{s.turnedIn}</td>
-                        <td>{s.pending}</td>
-                        <td>
-                          {s.late > 0 ? (
-                            <span className="score-badge score-low">{s.late}</span>
-                          ) : (
-                            <span className="text-muted">0</span>
-                          )}
-                        </td>
-                        <td>{s.avgGrade != null ? s.avgGrade : "—"}</td>
-                      </tr>
-                    ))}
+                    {data.students.map((s) => {
+                      const deliveryRate = studentDeliveryRate(s);
+                      return (
+                        <tr key={s.email}>
+                          <td>{s.name}</td>
+                          <td>{s.turnedIn}</td>
+                          <td>{s.pending}</td>
+                          <td>
+                            {deliveryRate !== null ? (
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <div className="progress-bar" style={{ width: 72 }}>
+                                  <div
+                                    className="progress-fill"
+                                    style={{
+                                      width: `${(deliveryRate * 100).toFixed(0)}%`,
+                                      background: rateColor(deliveryRate),
+                                    }}
+                                  />
+                                </div>
+                                <strong>{(deliveryRate * 100).toFixed(0)}%</strong>
+                              </div>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </td>
+                          <td>
+                            {s.late > 0 ? (
+                              <span className="score-badge score-low">{s.late}</span>
+                            ) : (
+                              <span className="text-muted">0</span>
+                            )}
+                          </td>
+                          <td>{s.avgGrade != null ? s.avgGrade : "—"}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
