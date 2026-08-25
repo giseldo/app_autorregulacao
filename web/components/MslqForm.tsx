@@ -145,6 +145,14 @@ export function MslqForm({ questions }: { questions: MslqQuestion[] }) {
     setAnswers((prev) => ({ ...prev, [id]: v }));
   }
 
+  function preencherParaTeste() {
+    const respostasDeTeste = Object.fromEntries(
+      questions.map((question, index) => [question.id_questao, (index % SCALE.length) + 1])
+    );
+    setAnswers(respostasDeTeste);
+    setRestaurado(false);
+  }
+
   function limparRascunho() {
     setAnswers({});
     setRestaurado(false);
@@ -170,10 +178,15 @@ export function MslqForm({ questions }: { questions: MslqQuestion[] }) {
     >
       <div className="alert alert-info">
         <span>💡</span>
-        <div>
-          Responda as {questions.length} perguntas com sinceridade — não existem respostas certas ou
-          erradas. Você pode responder este questionário mais de uma vez ao longo do período (por
-          exemplo, antes e depois de receber uma recomendação do professor).
+        <div className="flex items-center justify-between gap-3" style={{ width: "100%", flexWrap: "wrap" }}>
+          <span style={{ flex: "1 1 560px" }}>
+            Responda as {questions.length} perguntas com sinceridade — não existem respostas certas ou
+            erradas. Você pode responder este questionário mais de uma vez ao longo do período (por
+            exemplo, antes e depois de receber uma recomendação do professor).
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={preencherParaTeste}>
+            🧪 Preencher automaticamente (teste)
+          </button>
         </div>
       </div>
 
