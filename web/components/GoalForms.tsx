@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { addCheckin, closeGoal, createGoal, type GoalActionState } from "@/app/actions/goals";
+import { addCheckin, closeGoal, createGoal, updateGoalPlan, type GoalActionState } from "@/app/actions/goals";
+import { STUDY_WEEK_DAYS } from "@/lib/studentSchedule";
+import type { StudyGoal } from "@/lib/supabase/types";
 
 function Feedback({ state }: { state: GoalActionState }) {
   if (!state) return null;
@@ -10,6 +12,79 @@ function Feedback({ state }: { state: GoalActionState }) {
       <span>{state.error ? "⚠️" : "✅"}</span>
       <div>{state.error ?? state.success}</div>
     </div>
+  );
+}
+
+function ScheduleFields({ prefix, goal }: { prefix: string; goal?: StudyGoal }) {
+  return (
+    <fieldset className="goal-plan-fields">
+      <legend>📅 Quando e como você vai estudar?</legend>
+      <p className="text-xs text-muted mb-3">
+        Um plano específico facilita começar. Você poderá ajustar estes dados depois.
+      </p>
+      <div className="weekday-picker" aria-label="Dias de estudo">
+        {STUDY_WEEK_DAYS.map((day) => (
+          <label key={day.value} className="weekday-option">
+            <input
+              type="checkbox"
+              name="dias_semana"
+              value={day.value}
+              defaultChecked={goal?.dias_semana.includes(day.value)}
+            />
+            <span>{day.short}</span>
+          </label>
+        ))}
+      </div>
+      <div className="grid-3 mt-3" style={{ gap: 12 }}>
+        <div className="form-group">
+          <label htmlFor={`${prefix}-horario`}>Horário</label>
+          <input
+            id={`${prefix}-horario`}
+            name="horario"
+            type="time"
+            className="form-control"
+            defaultValue={goal?.horario?.slice(0, 5) ?? ""}
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor={`${prefix}-duracao`}>Duração por sessão</label>
+          <select
+            id={`${prefix}-duracao`}
+            name="duracao_minutos"
+            className="form-control"
+            defaultValue={goal?.duracao_minutos ?? 30}
+          >
+            {[15, 20, 25, 30, 40, 50, 60, 90].map((minutes) => (
+              <option key={minutes} value={minutes}>{minutes} minutos</option>
+            ))}
+          </select>
+        </div>
+        <div className="form-group">
+          <label htmlFor={`${prefix}-local`}>Onde</label>
+          <input
+            id={`${prefix}-local`}
+            name="local_estudo"
+            className="form-control"
+            placeholder="Ex.: biblioteca"
+            defaultValue={goal?.local_estudo ?? ""}
+          />
+        </div>
+      </div>
+      <div className="form-group">
+        <label htmlFor={`${prefix}-obstaculo`}>Se surgir uma distração, o que você fará?</label>
+        <input
+          id={`${prefix}-obstaculo`}
+          name="plano_obstaculo"
+          className="form-control"
+          placeholder="Ex.: se eu pegar o celular, vou deixá-lo na mochila até terminar"
+          defaultValue={goal?.plano_obstaculo ?? ""}
+        />
+      </div>
+      <label className="checkbox-row">
+        <input type="checkbox" name="lembrete_ativo" defaultChecked={goal?.lembrete_ativo ?? true} />
+        <span>Mostrar lembretes desta agenda em “Minha Semana”</span>
+      </label>
+    </fieldset>
   );
 }
 
@@ -82,9 +157,40 @@ export function CreateGoalForm({
         </div>
       </div>
 
+      <ScheduleFields prefix="nova-meta" />
+
       <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Criando…" : "🎯 Criar meta"}
       </button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function GoalPlanForm({ goal }: { goal: StudyGoal }) {
+  const [state, formAction, pending] = useActionState<GoalActionState, FormData>(updateGoalPlan, undefined);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>
+        📅 {goal.dias_semana.length ? "Ajustar agenda" : "Planejar semana"}
+      </button>
+    );
+  }
+
+  return (
+    <form action={formAction} className="goal-plan-editor">
+      <input type="hidden" name="goal_id" value={goal.id} />
+      <ScheduleFields prefix={`meta-${goal.id}`} goal={goal} />
+      <div className="flex items-center gap-3">
+        <button type="submit" className="btn btn-primary btn-sm" disabled={pending}>
+          {pending ? "Salvando…" : "Salvar agenda"}
+        </button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>
+          Fechar
+        </button>
+      </div>
       <Feedback state={state} />
     </form>
   );

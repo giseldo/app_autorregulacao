@@ -10,20 +10,30 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  const [{ data: recs }, { data: reads }, course, courses] = await Promise.all([
+  const [{ data: recs }, { data: reads }, { data: notifications }, course, courses] = await Promise.all([
     supabase.from("recommendations").select("id"),
     supabase.from("recommendation_reads").select("recommendation_id").eq("student_id", profile.id),
+    supabase
+      .from("student_notifications")
+      .select("id")
+      .eq("student_id", profile.id)
+      .is("read_at", null)
+      .lte("scheduled_for", new Date().toISOString()),
     getActiveCourseForStudent(profile.id),
     listCoursesForStudent(profile.id),
   ]);
 
   const readIds = new Set((reads ?? []).map((r) => r.recommendation_id));
   const unread = (recs ?? []).filter((r) => !readIds.has(r.id)).length;
+  const journeyUnread = notifications?.length ?? 0;
 
   const navItems = [
+    { href: "/aluno", icon: "🏠", label: "Minha Semana", badge: journeyUnread || undefined },
     { href: "/aluno/questionario", icon: "📝", label: "Responder Questionário" },
+    { href: "/aluno/sessao", icon: "⏱️", label: "Sessão de Estudo" },
     { href: "/aluno/historico", icon: "📈", label: "Meu Histórico" },
     { href: "/aluno/sugestoes", icon: "💡", label: "Sugestões", badge: unread || undefined },
+    { href: "/aluno/desafios", icon: "🧪", label: "Meus Desafios" },
     { href: "/aluno/metas", icon: "🎯", label: "Minhas Metas" },
   ];
 

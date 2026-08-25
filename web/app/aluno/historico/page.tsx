@@ -7,6 +7,8 @@ import { ApplicationsComparison, type ScoredApplication } from "@/components/App
 import { PrePosComparison } from "@/components/PrePosComparison";
 import { getClassAverages } from "@/lib/classAverages";
 import { getActiveCourseForStudent } from "@/lib/studentData";
+import { buildProfileInsights } from "@/lib/profileInsights";
+import { ProfileInsights } from "@/components/ProfileInsights";
 
 const PALETTE = [
   "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
@@ -67,6 +69,7 @@ export default async function HistoricoPage() {
   });
 
   const last = scoresByApplication[scoresByApplication.length - 1];
+  const previous = scoresByApplication.length > 1 ? scoresByApplication[scoresByApplication.length - 2] : null;
   // Média dos colegas para o aluno se situar; null quando a turma é pequena
   // demais para o número ser anônimo (ver MIN_COLEGAS em lib/classAverages.ts).
   const turma = courseId ? await getClassAverages(courseId, profile.id) : null;
@@ -128,6 +131,8 @@ export default async function HistoricoPage() {
       </div>
 
       <PrePosComparison applications={scoresByApplication} />
+
+      <ProfileInsights insights={buildProfileInsights(last.scores, previous?.scores ?? null, limite)} />
 
       <div className="grid-2 mb-4">
         <div className="card">

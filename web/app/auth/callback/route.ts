@@ -69,6 +69,6 @@ export async function GET(request: Request) {
     await reconcileStudentByEmail(user.id, user.email);
   }
 
-  const destination = finalRole === "professor" ? "/professor/dashboard" : "/aluno/questionario";
+  const destination = finalRole === "professor" ? "/professor/dashboard" : "/aluno";
   return NextResponse.redirect(new URL(next ?? destination, url.origin));
 }

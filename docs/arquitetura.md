@@ -43,6 +43,10 @@ web/
 | `recommendation_templates(+_constructs)` | modelos de dica por construto (semeados em 0004/0008) |
 | `recommendations`, `recommendation_reads`, `recommendation_evaluations` | dicas enviadas; marcação de leitura; avaliação 1–7 em 4 itens |
 | `study_goals`, `goal_checkins` | metas do aluno e registros de cumprimento (aderência) |
+| `study_sessions` | sessões guiadas, duração e reflexão pós-estudo |
+| `student_challenges` | microexperimentos personalizados por construto |
+| `weekly_reviews` | revisão semanal gerada por IA e reflexão do aluno |
+| `student_notifications` | lembretes internos idempotentes gerados pelo cron |
 | `consents` | aceite do TCLE por versão do termo |
 | `llm_settings` | provedor/modelo/chave do chatbot (editado pelo professor no app) |
 | `google_tokens` | refresh token do Google por usuário para chamadas próprias à API |
@@ -54,6 +58,7 @@ web/
 - **Itens reversos do MSLQ são invertidos (`8 − valor`) na pontuação** (`lib/mslq.ts`). O app Streamlit antigo não invertia — números dos dois sistemas não batem de propósito.
 - **Recomendação é dupla escrita sem transação**: primeiro a linha no banco, depois o material no Classroom (best-effort). Falha no Classroom mantém a recomendação e devolve aviso.
 - **Dica automática tem cooldown de 7 dias** por aluno/construto para não spammar o Classroom; a dica solicitada pelo aluno tem cooldown próprio de 3 dias.
+- **Lembretes da agenda** são preparados diariamente por `/api/cron/student-reminders`; `dedupe_key` impede duplicação. O estudante só lê e marca como visto, enquanto a service role é a única que cria as linhas.
 - **Turma ativa**: cookie de override (`active_course_id` / `active_student_course_id`) apontando para curso próprio; senão a matrícula/sync mais recente. Ver `lib/professorData.ts` e `lib/studentData.ts`.
 - **`next build` roda sem env vars**: toda rota que toca Supabase lê cookies/auth e vira dinâmica.
 

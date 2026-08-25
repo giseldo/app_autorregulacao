@@ -10,6 +10,24 @@ import { ALL_CONSTRUCTS } from "@/lib/mslq";
 
 export type GoalActionState = { error?: string; success?: string } | undefined;
 
+function scheduleFields(formData: FormData) {
+  const diasSemana = formData
+    .getAll("dias_semana")
+    .map(Number)
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+  const horario = ((formData.get("horario") as string) || "").trim() || null;
+  const rawDuration = Number(formData.get("duracao_minutos"));
+  const duration = Number.isInteger(rawDuration) && rawDuration >= 5 && rawDuration <= 480 ? rawDuration : null;
+  return {
+    dias_semana: [...new Set(diasSemana)],
+    horario,
+    duracao_minutos: duration,
+    local_estudo: ((formData.get("local_estudo") as string) || "").trim().slice(0, 160) || null,
+    plano_obstaculo: ((formData.get("plano_obstaculo") as string) || "").trim().slice(0, 320) || null,
+    lembrete_ativo: formData.get("lembrete_ativo") === "on",
+  };
+}
+
 /** Cria uma meta de estudo do próprio aluno. Pode nascer solta ou a partir de
  * uma recomendação recebida (recommendation_id + construto vêm do formulário,
  * mas a recomendação é conferida contra o que ele pode ver). */
@@ -46,6 +64,7 @@ export async function createGoal(_prev: GoalActionState, formData: FormData): Pr
     titulo,
     detalhe,
     prazo,
+    ...scheduleFields(formData),
   });
 
   if (error) {
@@ -60,7 +79,28 @@ export async function createGoal(_prev: GoalActionState, formData: FormData): Pr
   }
 
   revalidatePath("/aluno/metas");
+  revalidatePath("/aluno");
   return { success: "Meta criada. Volte aqui para registrar como foi." };
+}
+
+/** Permite acrescentar ou ajustar o plano semanal de uma meta existente sem
+ * recria-la e sem perder seus check-ins. */
+export async function updateGoalPlan(_prev: GoalActionState, formData: FormData): Promise<GoalActionState> {
+  const { profile } = await requireProfile("aluno");
+  const supabase = await createClient();
+  const goalId = ((formData.get("goal_id") as string) || "").trim();
+  if (!goalId) return { error: "Meta não informada." };
+
+  const { error } = await supabase
+    .from("study_goals")
+    .update(scheduleFields(formData))
+    .eq("id", goalId)
+    .eq("student_id", profile.id)
+    .eq("status", "ativa");
+  if (error) return { error: error.message };
+  revalidatePath("/aluno/metas");
+  revalidatePath("/aluno");
+  return { success: "Planejamento semanal atualizado." };
 }
 
 /** Registra um check-in: o aluno diz se cumpriu o combinado desde a última vez.
@@ -88,6 +128,7 @@ export async function addCheckin(_prev: GoalActionState, formData: FormData): Pr
   if (error) return { error: error.message };
 
   revalidatePath("/aluno/metas");
+  revalidatePath("/aluno");
   return { success: cumpriu ? "Registrado. Bom trabalho! 💪" : "Registrado — o que atrapalhou?" };
 }
 
@@ -110,6 +151,7 @@ export async function closeGoal(_prev: GoalActionState, formData: FormData): Pro
   if (error) return { error: error.message };
 
   revalidatePath("/aluno/metas");
+  revalidatePath("/aluno");
   return { success: status === "concluida" ? "Meta concluída! 🎉" : "Meta encerrada." };
 }
 

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { RecommendationEvaluationForm } from "@/components/RecommendationEvaluationForm";
 import { RequestTipButton } from "@/components/RequestTipButton";
 import { listCoursesForStudent } from "@/lib/studentData";
+import { CreateChallengeButton } from "@/components/ChallengeForms";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -85,6 +86,11 @@ export default async function SugestoesPage() {
               {r.student_id === null && <span className="text-xs text-muted">📢 Enviado para toda a turma</span>}
               {r.auto && <span className="text-xs text-muted">🤖 Sugestão automática</span>}
             </div>
+            {r.constructo && (
+              <div className="mt-3">
+                <CreateChallengeButton recommendationId={r.id} />
+              </div>
+            )}
             {evaluatedIds.has(r.id) ? (
               <div className="text-xs text-muted mt-3" style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
                 ✅ Você já avaliou esta sugestão. Obrigado pelo feedback!

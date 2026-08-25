@@ -44,15 +44,21 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
                            0015_user_llm_settings.sql
                            0016_llm_compat_base_url.sql
                            20260825185328_secure_user_llm_api_keys.sql
+                           20260825193841_student_learning_journey.sql
+                           20260825195535_harden_student_learning_permissions.sql
 ```
 
 > A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta; a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria; e `20260825185328_secure_user_llm_api_keys.sql` move as chaves pessoais para o Supabase Vault e restringe seu acesso à camada server-side.
+
+> A migration `20260825193841_student_learning_journey.sql` adiciona agenda das metas, sessões guiadas, desafios, revisões semanais e lembretes. Ela também inclui grants explícitos para o Data API e RLS por estudante.
+
+> A migration `20260825195535_harden_student_learning_permissions.sql` revoga os grants automáticos de projetos antigos e devolve somente `SELECT`/`INSERT`/`UPDATE` necessários; em notificações, o estudante só pode atualizar `read_at`.
 
 ## Deploy (Vercel)
 
 1. Importar o repositório apontando **Root Directory = `web`**.
 2. Configurar as env vars acima no projeto (a `CRON_SECRET` gera o header do cron).
-3. O cron da dica automática vem de `web/vercel.json` (segunda-feira, 08:00) e chama `/api/cron/auto-tip`.
+3. Os crons vêm de `web/vercel.json`: dica automática semanal em `/api/cron/auto-tip` e lembretes diários em `/api/cron/student-reminders`.
 4. CI (GitHub Actions) roda lint → test → build em todo push/PR para `main`.
 
 ## Rotina pós-deploy
@@ -60,6 +66,7 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 - Professor faz login com Google e sincroniza a turma (**Turma**); autorizar os escopos do Classroom quando pedidos. Quem logou antes de um novo escopo existir precisa sair e entrar de novo.
 - Definir o limite da turma e abrir as rodadas pré/pós.
 - Salvar provedor/modelo/chave do chatbot em **Configurações**.
+- Confirmar que `CRON_SECRET` está configurado para a dica semanal e os lembretes diários.
 
 ## Solução de problemas rápidos
 

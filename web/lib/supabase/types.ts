@@ -96,9 +96,83 @@ export type StudyGoal = {
   titulo: string;
   detalhe: string | null;
   prazo: string | null;
+  /** Dias da semana: 0=domingo ... 6=sabado. */
+  dias_semana: number[];
+  horario: string | null;
+  duracao_minutos: number | null;
+  local_estudo: string | null;
+  plano_obstaculo: string | null;
+  lembrete_ativo: boolean;
   status: GoalStatus;
   created_at: string;
   closed_at: string | null;
+};
+
+export type StudySessionStatus = "em_andamento" | "concluida" | "cancelada";
+
+export type StudySession = {
+  id: string;
+  student_id: string;
+  goal_id: string | null;
+  course_id: string | null;
+  conteudo: string;
+  duracao_planejada_minutos: number;
+  motivacao_antes: number | null;
+  dificuldade_antes: number | null;
+  started_at: string;
+  completed_at: string | null;
+  duracao_real_minutos: number | null;
+  recuperacao_texto: string | null;
+  aprendeu: string | null;
+  duvida_restante: string | null;
+  proximo_passo: string | null;
+  status: StudySessionStatus;
+};
+
+export type StudentChallengeStatus = "ativa" | "concluida" | "ignorada";
+
+export type StudentChallenge = {
+  id: string;
+  student_id: string;
+  course_id: string | null;
+  recommendation_id: string | null;
+  constructo: string;
+  titulo: string;
+  instrucoes: string;
+  prazo: string | null;
+  status: StudentChallengeStatus;
+  reflexao: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export type WeeklyReview = {
+  id: string;
+  student_id: string;
+  course_id: string;
+  week_start: string;
+  resumo_ia: string;
+  inputs_snapshot: Record<string, unknown>;
+  funcionou: string | null;
+  obstaculo: string | null;
+  proximo_ajuste: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StudentNotificationKind = "agenda" | "prazo" | "revisao" | "sistema";
+
+export type StudentNotification = {
+  id: string;
+  student_id: string;
+  kind: StudentNotificationKind;
+  titulo: string;
+  corpo: string;
+  href: string;
+  scheduled_for: string;
+  read_at: string | null;
+  dedupe_key: string;
+  created_at: string;
 };
 
 export type GoalCheckin = {
@@ -212,6 +286,42 @@ export type Database = {
       consents: Table<Consent, Partial<Consent> & { profile_id: string; versao: string }>;
       study_goals: Table<StudyGoal, Partial<StudyGoal> & { student_id: string; titulo: string }>;
       goal_checkins: Table<GoalCheckin, Partial<GoalCheckin> & { goal_id: string; cumpriu: boolean }>;
+      study_sessions: Table<
+        StudySession,
+        Partial<StudySession> & {
+          student_id: string;
+          conteudo: string;
+          duracao_planejada_minutos: number;
+        }
+      >;
+      student_challenges: Table<
+        StudentChallenge,
+        Partial<StudentChallenge> & {
+          student_id: string;
+          constructo: string;
+          titulo: string;
+          instrucoes: string;
+        }
+      >;
+      weekly_reviews: Table<
+        WeeklyReview,
+        Partial<WeeklyReview> & {
+          student_id: string;
+          course_id: string;
+          week_start: string;
+          resumo_ia: string;
+        }
+      >;
+      student_notifications: Table<
+        StudentNotification,
+        Partial<StudentNotification> & {
+          student_id: string;
+          kind: StudentNotificationKind;
+          titulo: string;
+          corpo: string;
+          dedupe_key: string;
+        }
+      >;
       recommendation_templates: Table<RecommendationTemplate, RecommendationTemplate>;
       recommendation_template_constructs: Table<RecommendationTemplateConstruct, RecommendationTemplateConstruct>;
       recommendations: Table<

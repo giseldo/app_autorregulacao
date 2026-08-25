@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getGoalsForStudent } from "@/lib/goals";
 import { ALL_CONSTRUCTS, constructDef } from "@/lib/mslq";
-import { CheckinForm, CloseGoalButtons } from "@/components/GoalForms";
+import { CheckinForm, CloseGoalButtons, GoalPlanForm } from "@/components/GoalForms";
 import { GoalCreationPanel } from "@/components/GoalCreationPanel";
+import { scheduleSummary } from "@/lib/studentSchedule";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -73,6 +75,7 @@ export default async function MetasPage() {
               ) : (
                 ativas.map(({ goal, checkins, aderencia }) => {
                   const def = goal.constructo ? constructDef(goal.constructo) : undefined;
+                  const schedule = scheduleSummary(goal);
                   return (
                     <div className="construct-item" key={goal.id} style={{ paddingBottom: 18 }}>
                       <div className="construct-header">
@@ -80,6 +83,12 @@ export default async function MetasPage() {
                         {goal.prazo && <span className="construct-desc">até {fmtPrazo(goal.prazo)}</span>}
                       </div>
                       {goal.detalhe && <p className="text-sm text-muted">{goal.detalhe}</p>}
+                      {schedule && (
+                        <div className="goal-schedule-summary mt-3">
+                          <strong>📅 Agenda:</strong> {schedule}
+                          {goal.plano_obstaculo && <span> · Se houver distração: {goal.plano_obstaculo}</span>}
+                        </div>
+                      )}
 
                       <div className="flex items-center gap-3 mt-3" style={{ flexWrap: "wrap" }}>
                         {def && (
@@ -109,8 +118,14 @@ export default async function MetasPage() {
                       )}
 
                       <div className="flex items-center gap-3 mt-3" style={{ flexWrap: "wrap" }}>
+                        <Link href={`/aluno/sessao?goal=${goal.id}`} className="btn btn-primary btn-sm">
+                          ⏱️ Começar sessão
+                        </Link>
                         <CheckinForm goalId={goal.id} />
                         <CloseGoalButtons goalId={goal.id} />
+                      </div>
+                      <div className="mt-3">
+                        <GoalPlanForm goal={goal} />
                       </div>
                     </div>
                   );

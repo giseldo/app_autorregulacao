@@ -42,6 +42,8 @@ GROQ_API_KEY=
 
 **Metas de estudo.** `study_goals` + `goal_checkins` ([0013](web/supabase/migrations/0013_study_goals.sql)) fecham o ciclo planejar → executar → refletir: o aluno cria a meta em `/aluno/metas` (opcionalmente ligada a uma recomendação recebida) e registra check-ins de "cumpri / não consegui". A proporção de check-ins cumpridos é a **aderência** — o dado que faltava para interpretar uma mudança no pré × pós, já que até aqui o app media se o construto mudou, mas não se o aluno chegou a fazer algo. A meta é do aluno: o professor lê (`is_teacher_of_student`, seção em `/professor/alunos/[id]`) e não escreve.
 
+**Jornada do estudante.** A migration `20260825193841_student_learning_journey.sql` amplia a meta com agenda e acrescenta `study_sessions`, `student_challenges`, `weekly_reviews` e `student_notifications`. `/aluno` é a tela “Minha Semana”, que escolhe um próximo passo a partir da rodada, inbox, agenda e registros. Sessões e desafios são privados do aluno; o cron diário escreve lembretes com service role e o aluno apenas os lê/marca. A revisão com IA persiste um snapshot somente com contagens agregadas, não duplica os textos pessoais das sessões.
+
 **Consentimento (TCLE).** `consents` ([0012](web/supabase/migrations/0012_consents.sql)) guarda profile_id + versão + data. [lib/consent.ts](web/lib/consent.ts) tem o texto e o `TCLE_VERSAO` em vigor — **subir a versão faz todo mundo consentir de novo**, que é o comportamento correto quando o texto muda. O questionário do aluno só renderiza o formulário depois do aceite, e `submitMslqApplication` confere de novo antes de gravar. O texto atual é operacional e genérico de propósito: substitua pelo TCLE aprovado pelo CEP antes de a coleta valer como dado de pesquisa, sem inventar número de CAAE. Não há policy de update/delete — consentimento registrado não se edita.
 
 **Rodadas de aplicação.** `application_rounds` ([0011](web/supabase/migrations/0011_application_rounds.sql)) é a janela de coleta que o professor abre em `/professor/rodadas`: enquanto ela está aberta, `submitMslqApplication` marca a resposta com `round` ('pre'/'pos'/'extra') **e** `round_id`, que é o que faz o questionário respondido dentro do app entrar na análise pré × pós (antes disso só a importação de planilha preenchia `round`). Fora de uma rodada o aluno ainda responde, só não fica marcado. A rodada é lida no servidor a partir da matrícula do aluno ([lib/rounds.ts](web/lib/rounds.ts)), nunca vem do formulário, e só pode haver uma aberta por turma. Os campos de rodada são adicionados ao INSERT condicionalmente, de propósito: num banco sem a 0011 aplicada, `getOpenRoundForStudent` devolve null e o envio continua funcionando como antes.
@@ -82,6 +84,9 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 | `/sobre` | — | Página pública (sem login): o que é o sistema, ciclo de aplicação→recomendação→reaplicação, os 6 construtos (lidos de `ALL_CONSTRUCTS`), dados/privacidade e a pesquisa. Linkada a partir de `/login` |
 | `/auth/callback` | — | OAuth code exchange, profile/role/token upsert, roster reconciliation |
 | `/aluno/questionario` | aluno | Fill the 44-item MSLQ |
+| `/aluno` | aluno | Minha Semana, agenda, lembretes e revisão com IA |
+| `/aluno/sessao`, `/aluno/sessao/[id]` | aluno | Preparar e concluir uma sessão guiada |
+| `/aluno/desafios` | aluno | Microexperimentos personalizados por construto |
 | `/aluno/historico` | aluno | Radar + evolution charts, `ApplicationsComparison`, past applications |
 | `/aluno/sugestoes` | aluno | Recommendation inbox (marks read on view) |
 | `/professor/turma` | professor | Sync a Google Classroom course + roster |
