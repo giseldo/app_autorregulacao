@@ -351,6 +351,94 @@ export async function getCourseOverview(courseId: string): Promise<{
   };
 }
 
+export interface ConstructTimelinePoint {
+  /** ISO da primeira aplicação daquele dia (só para ordenar). */
+  date: string;
+  /** Rótulo curto dd/mm para o eixo do gráfico. */
+  label: string;
+  /** Quantas aplicações entraram na média daquele ponto. */
+  n: number;
+  /** Média da turma por construto naquele dia; null quando ninguém respondeu
+   * todos os itens do construto. */
+  averages: Record<string, number | null>;
+}
+
+/** Evolução longitudinal da TURMA: média por construto agrupada por dia de
+ * aplicação, em ordem cronológica. É o complemento classe-inteira da evolução
+ * individual que já existe na tela do aluno (/professor/alunos/[id]).
+ *
+ * Usa a mesma regra de inclusão do getCourseOverview: aplicações de alunos
+ * matriculados (mesmo com course_id nulo) somadas às importadas por e-mail
+ * desta turma.
+ */
+export async function getConstructTimeline(courseId: string): Promise<ConstructTimelinePoint[]> {
+  const supabase = await createClient();
+
+  const [{ data: enrollments }, { data: questions }] = await Promise.all([
+    supabase.from("enrollments").select("student_id").eq("course_id", courseId),
+    supabase.from("mslq_questions").select("*"),
+  ]);
+  const studentIds = (enrollments ?? []).map((e) => e.student_id);
+
+  const [{ data: appsByStudent }, { data: appsByRoster }] = await Promise.all([
+    studentIds.length
+      ? supabase
+          .from("mslq_applications")
+          .select("id, applied_at")
+          .in("student_id", studentIds)
+          .order("applied_at", { ascending: true })
+      : Promise.resolve({ data: [] as { id: string; applied_at: string }[] }),
+    supabase
+      .from("mslq_applications")
+      .select("id, applied_at")
+      .eq("course_id", courseId)
+      .is("student_id", null)
+      .order("applied_at", { ascending: true }),
+  ]);
+
+  const applications = [...(appsByStudent ?? []), ...(appsByRoster ?? [])];
+  if (applications.length === 0) return [];
+
+  const appIds = applications.map((a) => a.id);
+  const { data: answers } = await supabase.from("mslq_answers").select("*").in("application_id", appIds);
+
+  // Agrupa as respostas por aplicação e as aplicações por dia — duas pessoas
+  // que responderam no mesmo dia viram um único ponto (média da turma naquele dia).
+  const answersByApp = new Map<string, Record<string, number>>();
+  for (const a of answers ?? []) {
+    const row = answersByApp.get(a.application_id) ?? {};
+    row[a.id_questao] = a.valor;
+    answersByApp.set(a.application_id, row);
+  }
+
+  const byDay = new Map<string, { date: string; scoreMaps: Record<string, number>[] }>();
+  for (const app of applications) {
+    const scores = scoreConstructs(questions ?? [], answersByApp.get(app.id) ?? {});
+    if (Object.keys(scores).length === 0) continue;
+    const day = app.applied_at.slice(0, 10);
+    const bucket = byDay.get(day) ?? { date: app.applied_at, scoreMaps: [] };
+    bucket.scoreMaps.push(scores);
+    byDay.set(day, bucket);
+  }
+
+  return [...byDay.values()]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ date, scoreMaps }) => ({
+      date,
+      label: new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+      }),
+      n: scoreMaps.length,
+      averages: Object.fromEntries(
+        Object.keys(scoreMaps[0]).map((constructo) => {
+          const vals = scoreMaps.map((m) => m[constructo]).filter((v): v is number => v != null);
+          return [constructo, vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null];
+        })
+      ),
+    }));
+}
+
 export interface LongFormatRow {
   participante: string;
   rodada: string;

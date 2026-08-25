@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
-import { getActiveCourse, getCourseOverview } from "@/lib/professorData";
+import { getActiveCourse, getCourseOverview, getConstructTimeline } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { BarChart } from "@/components/charts/BarChart";
+import { LineChart } from "@/components/charts/LineChart";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
+
+const PALETTE_DASHBOARD = [
+  "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
+  "#F97316", "#3B82F6", "#84CC16", "#A855F7", "#06B6D4", "#F43F5E",
+];
 
 function initialsOf(name: string) {
   return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
@@ -44,6 +50,7 @@ export default async function DashboardPage() {
   }
 
   const { students } = await getCourseOverview(course.id);
+  const timeline = await getConstructTimeline(course.id);
   const withData = students.filter((s) => s.latest !== null);
   const avgAll = withData.length
     ? withData.reduce((acc, s) => acc + (s.overallScore ?? 0), 0) / withData.length
@@ -221,6 +228,51 @@ export default async function DashboardPage() {
               <div className="chart-container" style={{ height: 320 }}>
                 <BarChart data={prePosBarData} options={prePosBarOptions} />
               </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Evolução da turma ao longo do tempo</h3>
+          <span className="text-xs text-muted">média por construto a cada dia de aplicação</span>
+        </div>
+        <div className="card-body">
+          {timeline.length < 2 ? (
+            <p className="text-sm text-muted">
+              A visão longitudinal aparece quando houver aplicações em pelo menos dois dias diferentes — cada ponto
+              é a média da turma nos construtos naquele dia.
+            </p>
+          ) : (
+            <>
+              <div className="chart-container" style={{ height: 320 }}>
+                <LineChart
+                  data={{
+                    labels: timeline.map((t) => t.label),
+                    datasets: ALL_CONSTRUCTS.map((c, i) => ({
+                      label: c.label,
+                      data: timeline.map((t) => {
+                        const v = t.averages[c.constructo];
+                        return v == null ? null : Number(v.toFixed(2));
+                      }),
+                      borderColor: PALETTE_DASHBOARD[i % PALETTE_DASHBOARD.length],
+                      backgroundColor: PALETTE_DASHBOARD[i % PALETTE_DASHBOARD.length] + "22",
+                      tension: 0.35,
+                      pointRadius: 4,
+                      spanGaps: true,
+                    })),
+                  }}
+                  options={{
+                    scales: { y: { min: 1, max: 7, ticks: { stepSize: 1 } } },
+                    plugins: { legend: { position: "bottom" as const, labels: { boxWidth: 10, font: { size: 10 } } } },
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted mt-3">
+                Cada ponto reúne as aplicações feitas naquele dia ({timeline.map((t) => `${t.label}: ${t.n}`).join(" · ")}).
+                Linhas interrompidas significam dia sem resposta completa para o construto.
+              </p>
             </>
           )}
         </div>
