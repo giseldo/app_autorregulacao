@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Deeper architecture notes live in [CLAUDE.md](CLAUDE.md) (route map, auth flow, data-model rationale) — read it before non-trivial changes in `web/`.
+Deeper architecture notes live in [CLAUDE.md](CLAUDE.md) (route map, auth flow, data-model rationale) — read it before non-trivial changes in `web/`. User-facing documentation lives in [docs/](docs/).
 
 ## Layout
 
 - Active code is **`web/`** — Next.js 16 App Router + TypeScript + Tailwind + Supabase. All work happens there.
 - Everything else at the repo root (`1_Principal.py`, `pages/`, `google/`, `datasets/`) is the legacy Streamlit app, kept for reference only — don't maintain or deploy it. Ignore `req.txt` (stale UTF-16 pip dump, not a dependency list).
-- `web/supabase/migrations/` hold schema/RLS/seed; apply in filename order (`0001` → `0013`) before first use.
+- `web/supabase/migrations/` hold schema/RLS/seed; apply in filename order (`0001` → `0014`) before first use.
 
 ## Commands
 

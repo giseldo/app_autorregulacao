@@ -1,0 +1,69 @@
+# Operação
+
+## Setup local
+
+```bash
+cd web
+npm install
+cp .env.example .env.local   # preencher (abaixo)
+npm run dev                  # http://localhost:3000
+```
+
+Comandos de verificação (a CI roda exatamente estes três, nessa ordem, no Node 20):
+
+```bash
+npm run lint     # eslint
+npm run test     # vitest (lógica pura: lib/mslq.test.ts, lib/stats.test.ts)
+npm run build    # build + typecheck — não precisa de env vars nem banco
+```
+
+## Variáveis de ambiente (`web/.env.local`)
+
+| Variável | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente Supabase do browser/servidor |
+| `SUPABASE_SERVICE_ROLE_KEY` | `admin.ts` — cron, export, gravações sem RLS |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | **mesmo** OAuth Web Client configurado no painel do Supabase (Auth → Providers → Google). O app troca o refresh token guardado em `google_tokens` por access token a cada chamada ao Classroom, porque o Supabase descarta o `provider_token`. Redirect URI: `https://<projeto>.supabase.co/auth/v1/callback` |
+| `GROQ_API_KEY` | só bootstrap do chatbot até o professor salvar provedor/chave em Configurações |
+| `CRON_SECRET` | só na Vercel; injetado automaticamente como `Authorization: Bearer` na rota do cron |
+
+## Migrations
+
+Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por vez):
+
+```
+0001_schema.sql            0008_construct_model_autorregulacao.sql
+0002_rls.sql               0009_mslq_applications_sem_login.sql
+0003_seed_mslq_questions   0010_recommendation_evaluations.sql
+0004_seed_recommendation_templates.sql
+                           0011_application_rounds.sql
+0005_harden_rls_functions  0012_consents.sql
+0006_recommendation_roster_email.sql
+                           0013_study_goals.sql
+0007_llm_settings.sql      0014_student_tip_request.sql
+```
+
+> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro.
+
+## Deploy (Vercel)
+
+1. Importar o repositório apontando **Root Directory = `web`**.
+2. Configurar as env vars acima no projeto (a `CRON_SECRET` gera o header do cron).
+3. O cron da dica automática vem de `web/vercel.json` (segunda-feira, 08:00) e chama `/api/cron/auto-tip`.
+4. CI (GitHub Actions) roda lint → test → build em todo push/PR para `main`.
+
+## Rotina pós-deploy
+
+- Professor faz login com Google e sincroniza a turma (**Turma**); autorizar os escopos do Classroom quando pedidos. Quem logou antes de um novo escopo existir precisa sair e entrar de novo.
+- Definir o limite da turma e abrir as rodadas pré/pós.
+- Salvar provedor/modelo/chave do chatbot em **Configurações**.
+
+## Solução de problemas rápidos
+
+| Sintoma | Causa provável |
+| --- | --- |
+| Aluno preso na tela do TCLE mesmo após aceitar | Migration `0012` não aplicada; se aplicada, ver console do servidor — a tela agora mostra o erro real |
+| Botão "Pedir uma dica" devolve erro | Aplicar `0014_student_tip_request.sql` |
+| Erro 400 ao abrir perfil de aluno importado | Já tratado (`decodeURIComponent`) — se reaparecer, verificar link gerado com `email:` encodado |
+| Cron não envia dicas | `CRON_SECRET` ausente na Vercel, professor sem refresh token válido (refazer login), ou todos em cooldown |
+| Chatbot responde "indisponível" | Nenhuma chave salva em Configurações e `GROQ_API_KEY` vazia |
