@@ -6,6 +6,7 @@ import {
   getRecommendationsSummary,
   getRecommendationEvaluationSummary,
   getAutoVsManualComparison,
+  getEvaluationByConstruct,
 } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { holmAdjust, pairedTTest, wilcoxonSignedRank } from "@/lib/stats";
@@ -65,11 +66,12 @@ export default async function DashboardConsolidadoPage() {
     );
   }
 
-  const [{ students, reliability }, recs, evalSummary, autoVsManual] = await Promise.all([
+  const [{ students, reliability }, recs, evalSummary, autoVsManual, porConstruto] = await Promise.all([
     getCourseOverview(course.id),
     getRecommendationsSummary(course.id),
     getRecommendationEvaluationSummary(course.id),
     getAutoVsManualComparison(course.id),
+    getEvaluationByConstruct(course.id),
   ]);
 
   const preStudents = students.filter((s) => s.byRound.pre);
@@ -535,6 +537,67 @@ export default async function DashboardConsolidadoPage() {
                 Consistência interna dos itens de cada construto nas respostas desta turma (todas as rodadas
                 entram — o que se mede aqui é o questionário, não a evolução do aluno). Convenção usual: α ≥ 0,70
                 é aceitável. Uma aplicação só entra no cálculo de um construto se respondeu todos os itens dele.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <h3>Eficácia por tipo de recomendação</h3>
+          <span className="text-xs text-muted">avaliações agrupadas pelo construto alvo da dica</span>
+        </div>
+        <div className="card-body">
+          {porConstruto.length === 0 ? (
+            <p className="text-sm text-muted">
+              Nenhuma recomendação avaliada nesta turma ainda — a comparação por tipo aparece quando os alunos
+              começarem a avaliar em <strong>Sugestões Recebidas</strong>.
+            </p>
+          ) : (
+            <>
+              <div style={{ overflowX: "auto" }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Construto alvo</th>
+                      <th>Avaliações</th>
+                      <th>Nota média (1–7)</th>
+                      <th>Favoráveis</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {porConstruto.map((g) => {
+                      const def = ALL_CONSTRUCTS.find((c) => c.constructo === g.constructo);
+                      return (
+                        <tr key={g.constructo}>
+                          <td>{def ? `${def.icon} ${def.label}` : g.constructo}</td>
+                          <td>{g.avaliacoes}</td>
+                          <td>
+                            {g.notaMedia != null ? (
+                              <span
+                                className={`mini-badge score-badge ${g.notaMedia >= 5 ? "score-high" : "score-low"}`}
+                              >
+                                {g.notaMedia.toFixed(2)}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td>
+                            {g.favoravelPct != null ? `${Math.round(g.favoravelPct * 100)}%` : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-muted mt-3">
+                A recomendação não registra qual modelo de dica originou o texto, então o agrupamento usa o
+                construto alvo — na prática, cada modelo cobre um conjunto de construtos. Com poucas avaliações por
+                grupo, os números são indicativos: servem para apontar quais temas ressoam mais com a turma, não
+                para ranquear modelos estatisticamente.
               </p>
             </>
           )}

@@ -566,6 +566,58 @@ function fmtDateBR(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR");
 }
 
+export interface ConstructEvaluation {
+  /** Construto alvo das recomendações avaliadas. Cada modelo de dica
+   * (recommendation_templates) cobre um conjunto de construtos, e a linha em
+   * recommendations só guarda o construto — então é por ele que se agrupa. */
+  constructo: string;
+  /** Número de avaliações individuais recebidas. */
+  avaliacoes: number;
+  /** Média dos 4 itens (clareza, satisfação, recomendaria, resolveu) por
+   * avaliação, depois média entre avaliações — escala 1–7. */
+  notaMedia: number | null;
+  /** % de respostas favoráveis (5–7) entre todos os itens avaliados. */
+  favoravelPct: number | null;
+}
+
+/** Qual tipo de recomendação funciona melhor? Agrupa as avaliações da turma
+ * pelo construto alvo da dica — o substituto disponível para "por template",
+ * já que a linha de recomendação não registra qual modelo originou o texto.
+ * Com poucas avaliações por grupo, leia como indicativo descritivo. */
+export async function getEvaluationByConstruct(courseId: string): Promise<ConstructEvaluation[]> {
+  const supabase = await createClient();
+
+  const { data: recs } = await supabase.from("recommendations").select("id, constructo").eq("course_id", courseId);
+  const recIds = (recs ?? []).map((r) => r.id);
+  if (recIds.length === 0) return [];
+
+  const { data: evals } = await supabase
+    .from("recommendation_evaluations")
+    .select("recommendation_id, clareza, satisfacao, recomendaria, resolveu_problema")
+    .in("recommendation_id", recIds);
+  if (!evals || evals.length === 0) return [];
+
+  const constructoPorRec = new Map((recs ?? []).map((r) => [r.id, r.constructo ?? "(sem construto)"]));
+  const grupos = new Map<string, { notas: number[]; valores: number[] }>();
+  for (const e of evals) {
+    const chave = constructoPorRec.get(e.recommendation_id) ?? "(sem construto)";
+    const grupo = grupos.get(chave) ?? { notas: [], valores: [] };
+    const itens = [e.clareza, e.satisfacao, e.recomendaria, e.resolveu_problema];
+    grupo.valores.push(...itens);
+    grupo.notas.push(itens.reduce((a, b) => a + b, 0) / itens.length);
+    grupos.set(chave, grupo);
+  }
+
+  return [...grupos.entries()]
+    .map(([constructo, g]) => ({
+      constructo,
+      avaliacoes: g.notas.length,
+      notaMedia: g.notas.reduce((a, b) => a + b, 0) / g.notas.length,
+      favoravelPct: g.valores.filter((v) => v >= 5).length / g.valores.length,
+    }))
+    .sort((a, b) => b.avaliacoes - a.avaliacoes || a.constructo.localeCompare(b.constructo, "pt-BR"));
+}
+
 export interface LongFormatRow {
   participante: string;
   rodada: string;
