@@ -1,7 +1,14 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { clearMyLlmSettings, saveLlmSettings, saveMyLlmSettings, type LlmActionState } from "@/app/actions/llm";
+import { useActionState, useMemo, useState, useTransition } from "react";
+import {
+  clearMyLlmSettings,
+  loadAvailableLlmModels,
+  saveLlmSettings,
+  saveMyLlmSettings,
+  type LlmActionState,
+} from "@/app/actions/llm";
+import { mergeModelOptions } from "@/lib/llmModels";
 import { LLM_PROVIDERS, type LlmProvider } from "@/lib/llmProviders";
 
 /**
@@ -27,20 +34,54 @@ export function LlmSettingsForm({
   const [provider, setProvider] = useState<LlmProvider>(initialProvider);
   const [model, setModel] = useState(initialModel);
   const [baseUrl, setBaseUrl] = useState(initialBaseUrl ?? "");
+  const [apiKey, setApiKey] = useState("");
+  const [loadedModels, setLoadedModels] = useState<{ value: string; label: string }[]>([]);
+  const [modelsFeedback, setModelsFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const [state, formAction, pending] = useActionState<LlmActionState, FormData>(
     variante === "pessoal" ? saveMyLlmSettings : saveLlmSettings,
     undefined
   );
   const [limpando, startLimpeza] = useTransition();
+  const [loadingModels, startLoadingModels] = useTransition();
   const [avisoLimpeza, setAvisoLimpeza] = useState<string | null>(null);
 
   const idp = variante; // prefixo dos ids ("global" / "pessoal")
   const info = LLM_PROVIDERS[provider];
-  const isPresetModel = info.models.some((m) => m.value === model);
+  const hasStoredKeyForProvider = hasApiKey && provider === initialProvider;
+  const modelOptions = useMemo(() => mergeModelOptions(info.models, loadedModels), [info.models, loadedModels]);
+  const isPresetModel = modelOptions.some((m) => m.value === model);
 
   function handleProviderChange(p: LlmProvider) {
     setProvider(p);
     setModel(LLM_PROVIDERS[p].defaultModel);
+    setApiKey("");
+    setLoadedModels([]);
+    setModelsFeedback(null);
+  }
+
+  function handleLoadModels() {
+    setModelsFeedback(null);
+    startLoadingModels(async () => {
+      const result = await loadAvailableLlmModels({
+        provider,
+        apiKey,
+        baseUrl,
+        variante,
+      });
+      if ("error" in result) {
+        setModelsFeedback({ type: "error", text: result.error });
+        return;
+      }
+
+      setLoadedModels(result.models);
+      setModel((current) =>
+        result.models.some((option) => option.value === current) ? current : result.models[0].value
+      );
+      setModelsFeedback({
+        type: "success",
+        text: `${result.models.length} modelo(s) carregado(s) diretamente do provedor.`,
+      });
+    });
   }
 
   return (
@@ -61,48 +102,6 @@ export function LlmSettingsForm({
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor={`${idp}-model-picker`}>Modelo</label>
-          {provider === "compativel" ? (
-            <input
-              id={`${idp}-model-picker`}
-              name="model"
-              type="text"
-              className="form-control"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="ex: gpt-4o-mini, qwen2.5:7b (nome que o endpoint espera)"
-            />
-          ) : (
-            <>
-              <select
-                id={`${idp}-model-picker`}
-                className="form-control mb-2"
-                value={isPresetModel ? model : "__custom__"}
-                onChange={(e) => {
-                  if (e.target.value !== "__custom__") setModel(e.target.value);
-                }}
-              >
-                {info.models.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-                <option value="__custom__">Outro (digitar manualmente)</option>
-              </select>
-              <input
-                id={`${idp}-model`}
-                name="model"
-                type="text"
-                className="form-control"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder={`ex: ${info.defaultModel}`}
-              />
-            </>
-          )}
         </div>
 
         {provider === "compativel" && (
@@ -130,7 +129,9 @@ export function LlmSettingsForm({
         <div className="form-group">
           <label htmlFor={`${idp}-api_key`}>
             Chave de API {info.label}
-            {hasApiKey && <span className="text-xs text-muted"> — já configurada, deixe em branco para manter</span>}
+            {hasStoredKeyForProvider && (
+              <span className="text-xs text-muted"> — já configurada, deixe em branco para manter</span>
+            )}
           </label>
           <input
             id={`${idp}-api_key`}
@@ -138,7 +139,11 @@ export function LlmSettingsForm({
             type="password"
             className="form-control"
             autoComplete="off"
-            placeholder={hasApiKey ? "•••••••••••• (mantida se deixado em branco)" : "cole sua chave aqui"}
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            placeholder={
+              hasStoredKeyForProvider ? "•••••••••••• (mantida se deixado em branco)" : "cole sua chave aqui"
+            }
           />
           <p className="text-xs text-muted mt-1">
             Crie a chave em{" "}
@@ -147,6 +152,71 @@ export function LlmSettingsForm({
             </a>
             . Depois de salvar, a chave fica criptografada e associada à sua conta. Você não precisa informá-la
             novamente; esta tela nunca volta a mostrar o valor.
+          </p>
+          <div className="flex items-center gap-2 mt-3" style={{ flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={loadingModels}
+              onClick={handleLoadModels}
+            >
+              {loadingModels
+                ? "Consultando provedor…"
+                : loadedModels.length > 0
+                  ? "🔄 Atualizar modelos"
+                  : "📥 Carregar modelos"}
+            </button>
+            <span className="text-xs text-muted">
+              Usa a chave digitada ou, se o campo estiver vazio, a chave já salva nesta configuração.
+            </span>
+          </div>
+        </div>
+
+        {modelsFeedback && (
+          <div
+            className={`alert ${modelsFeedback.type === "error" ? "alert-danger" : "alert-success"} mb-3`}
+            role={modelsFeedback.type === "error" ? "alert" : "status"}
+          >
+            <span>{modelsFeedback.type === "error" ? "⚠️" : "✅"}</span>
+            <div>{modelsFeedback.text}</div>
+          </div>
+        )}
+
+        <div className="form-group">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`${idp}-model-picker`} style={{ marginBottom: 0 }}>Modelo</label>
+            {loadedModels.length > 0 && (
+              <span className="text-xs text-muted">Catálogo atualizado: {loadedModels.length}</span>
+            )}
+          </div>
+          {modelOptions.length > 0 && (
+            <select
+              id={`${idp}-model-picker`}
+              className="form-control mt-2 mb-2"
+              value={isPresetModel ? model : "__custom__"}
+              onChange={(event) => {
+                if (event.target.value !== "__custom__") setModel(event.target.value);
+              }}
+            >
+              {modelOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}{option.label !== option.value ? ` — ${option.value}` : ""}
+                </option>
+              ))}
+              <option value="__custom__">Outro (digitar manualmente)</option>
+            </select>
+          )}
+          <input
+            id={`${idp}-model`}
+            name="model"
+            type="text"
+            className={`form-control ${modelOptions.length > 0 ? "" : "mt-2"}`}
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            placeholder={`ex: ${info.defaultModel}`}
+          />
+          <p className="text-xs text-muted mt-1">
+            Selecione um modelo carregado ou informe manualmente o identificador aceito pelo provedor.
           </p>
         </div>
 

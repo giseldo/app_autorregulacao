@@ -3,9 +3,112 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isLlmProvider } from "@/lib/llmProviders";
+import { modelsUrlFor, parseModelsPayload } from "@/lib/llmModels";
+import { isLlmProvider, type LlmModelOption } from "@/lib/llmProviders";
 
 export type LlmActionState = { error?: string; success?: string } | undefined;
+export type LlmModelsResult = { models: LlmModelOption[] } | { error: string };
+
+type LoadModelsInput = {
+  provider: string;
+  apiKey: string;
+  baseUrl: string;
+  variante: "global" | "pessoal";
+};
+
+/** Consulta o catálogo do provedor sem nunca devolver a chave ao Client
+ * Component. A chave digitada é usada só nesta requisição; quando o campo está
+ * vazio, a action recupera a chave já salva (Vault na variante pessoal). */
+export async function loadAvailableLlmModels(input: LoadModelsInput): Promise<LlmModelsResult> {
+  const provider = typeof input.provider === "string" ? input.provider : "";
+  const variante = input.variante === "global" ? "global" : "pessoal";
+  const apiKeyInput = typeof input.apiKey === "string" ? input.apiKey.trim() : "";
+  const baseUrlInput = typeof input.baseUrl === "string" ? input.baseUrl.trim() : "";
+
+  if (!isLlmProvider(provider)) return { error: "Escolha um provedor válido." };
+  if (apiKeyInput.length > 10_000 || baseUrlInput.length > 2_000) {
+    return { error: "A chave ou a URL informada excede o tamanho permitido." };
+  }
+
+  const { profile } = await requireProfile(variante === "global" ? "professor" : undefined);
+  const admin = createAdminClient();
+  let apiKey = apiKeyInput;
+  let storedBaseUrl: string | null = null;
+
+  if (!apiKey) {
+    if (variante === "global") {
+      const { data } = await admin
+        .from("llm_settings")
+        .select("provider, api_key, base_url")
+        .eq("id", true)
+        .maybeSingle();
+      if (data?.provider === provider) apiKey = data.api_key ?? "";
+      storedBaseUrl = data?.base_url ?? null;
+      if (!apiKey && provider === "groq") apiKey = process.env.GROQ_API_KEY?.trim() ?? "";
+    } else {
+      const { data } = await admin
+        .from("user_llm_settings")
+        .select("provider, api_key_secret_id, base_url")
+        .eq("profile_id", profile.id)
+        .maybeSingle();
+      storedBaseUrl = data?.base_url ?? null;
+      if (data?.provider === provider && data.api_key_secret_id) {
+        const { data: storedKey } = await admin.rpc("get_user_llm_api_key", {
+          p_profile_id: profile.id,
+        });
+        apiKey = storedKey?.trim() ?? "";
+      }
+    }
+  }
+
+  if (!apiKey && provider !== "compativel") {
+    return {
+      error:
+        "Informe a chave deste provedor ou salve-a primeiro. Uma chave de outro provedor não é reutilizada.",
+    };
+  }
+
+  const modelsUrl = modelsUrlFor(provider, baseUrlInput || storedBaseUrl || "");
+  if (!modelsUrl) {
+    return {
+      error:
+        "Não foi possível determinar o catálogo. Informe uma Base URL terminada em /v1 ou /chat/completions.",
+    };
+  }
+
+  try {
+    const response = await fetch(modelsUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        return { error: "A chave foi recusada pelo provedor ou não tem permissão para listar modelos." };
+      }
+      if (response.status === 429) return { error: "O provedor limitou as consultas. Tente novamente em instantes." };
+      if (response.status === 404) return { error: "Este endpoint não oferece uma rota de catálogo de modelos." };
+      return { error: `O provedor não conseguiu listar os modelos (HTTP ${response.status}).` };
+    }
+
+    const contentLength = Number(response.headers.get("content-length") || 0);
+    if (contentLength > 2_000_000) return { error: "O catálogo retornado pelo provedor é grande demais." };
+
+    const models = parseModelsPayload(await response.json());
+    if (models.length === 0) return { error: "O provedor respondeu, mas não retornou modelos compatíveis." };
+    return { models };
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return { error: "O provedor demorou demais para responder. Tente novamente." };
+    }
+    return { error: "Não foi possível consultar os modelos deste provedor." };
+  }
+}
 
 export async function saveLlmSettings(_prev: LlmActionState, formData: FormData): Promise<LlmActionState> {
   const { profile } = await requireProfile("professor");
@@ -50,6 +153,7 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
   );
 
   if (error) return { error: error.message };
+  revalidatePath("/professor/configuracoes");
   return { success: "Configuração do chatbot salva." };
 }
 

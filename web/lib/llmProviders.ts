@@ -15,6 +15,7 @@ export interface LlmModelOption {
 export interface LlmProviderInfo {
   label: string;
   baseUrl: string;
+  modelsUrl: string;
   defaultModel: string;
   models: LlmModelOption[];
   keyHelpUrl: string;
@@ -24,28 +25,30 @@ export const LLM_PROVIDERS: Record<LlmProvider, LlmProviderInfo> = {
   groq: {
     label: "Groq",
     baseUrl: "https://api.groq.com/openai/v1/chat/completions",
-    defaultModel: "llama-3.3-70b-versatile",
+    modelsUrl: "https://api.groq.com/openai/v1/models",
+    defaultModel: "openai/gpt-oss-20b",
     models: [
-      { value: "llama-3.3-70b-versatile", label: "Llama 3.3 70B Versatile" },
-      { value: "llama-3.1-8b-instant", label: "Llama 3.1 8B Instant" },
-      { value: "deepseek-r1-distill-llama-70b", label: "DeepSeek R1 Distill Llama 70B (via Groq)" },
-      { value: "gemma2-9b-it", label: "Gemma 2 9B IT" },
+      { value: "openai/gpt-oss-20b", label: "GPT OSS 20B" },
+      { value: "openai/gpt-oss-120b", label: "GPT OSS 120B" },
+      { value: "groq/compound-mini", label: "Groq Compound Mini" },
     ],
     keyHelpUrl: "https://console.groq.com/keys",
   },
   deepseek: {
     label: "DeepSeek",
     baseUrl: "https://api.deepseek.com/chat/completions",
-    defaultModel: "deepseek-chat",
+    modelsUrl: "https://api.deepseek.com/models",
+    defaultModel: "deepseek-v4-flash",
     models: [
-      { value: "deepseek-chat", label: "DeepSeek Chat (V3)" },
-      { value: "deepseek-reasoner", label: "DeepSeek Reasoner (R1)" },
+      { value: "deepseek-v4-flash", label: "DeepSeek V4 Flash" },
+      { value: "deepseek-v4-pro", label: "DeepSeek V4 Pro" },
     ],
     keyHelpUrl: "https://platform.deepseek.com/api_keys",
   },
   openrouter: {
     label: "OpenRouter",
     baseUrl: "https://openrouter.ai/api/v1/chat/completions",
+    modelsUrl: "https://openrouter.ai/api/v1/models",
     defaultModel: "openai/gpt-4o-mini",
     models: [
       { value: "openai/gpt-4o-mini", label: "GPT-4o mini (via OpenRouter)" },
@@ -60,17 +63,18 @@ export const LLM_PROVIDERS: Record<LlmProvider, LlmProviderInfo> = {
   xai: {
     label: "xAI (Grok)",
     baseUrl: "https://api.x.ai/v1/chat/completions",
-    defaultModel: "grok-4-fast",
+    modelsUrl: "https://api.x.ai/v1/language-models",
+    defaultModel: "grok-4.3",
     models: [
-      { value: "grok-4-fast", label: "Grok 4 Fast" },
-      { value: "grok-4", label: "Grok 4" },
-      { value: "grok-3-mini", label: "Grok 3 Mini" },
+      { value: "grok-4.3", label: "Grok 4.3" },
+      { value: "grok-build-0.1", label: "Grok Build 0.1" },
     ],
     keyHelpUrl: "https://console.x.ai",
   },
   compativel: {
     label: "OpenAI compatível (endpoint próprio)",
     baseUrl: "",
+    modelsUrl: "",
     defaultModel: "gpt-4o-mini",
     models: [],
     keyHelpUrl: "https://platform.openai.com/docs/api-reference/chat",

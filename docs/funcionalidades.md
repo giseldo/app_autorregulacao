@@ -20,6 +20,7 @@ Organizadas por papel. Tudo o que o aluno vê depende do aceite do TCLE; tudo qu
 
 ### Configuração
 - **Meu chatbot** (`/professor/configuracoes` e `/aluno/perfil`) — qualquer conta pode definir provedor/modelo/chave **pessoais**, que vencem o padrão do app; a chave é associada ao perfil e criptografada no Supabase Vault, nunca volta ao navegador e não precisa ser informada novamente. Há botão para voltar ao padrão.
+- **Catálogo de modelos** — depois de informar ou salvar a chave, o formulário consulta os modelos disponíveis diretamente no provedor. O botão muda para **Atualizar modelos** após a primeira carga; o identificador também pode ser digitado manualmente.
 - **Padrão do app** (`/professor/configuracoes`) — provedor global na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap. Precedência: pessoal → global → bootstrap.
 - **Provedores suportados** (todos via protocolo OpenAI de chat/completions): Groq, DeepSeek, OpenRouter, xAI (Grok) e **OpenAI compatível** — endpoint próprio informando a Base URL completa (Ollama, vLLM, LM Studio, gateways; coluna `base_url`, migration 0016).
 
