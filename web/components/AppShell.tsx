@@ -31,6 +31,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   const isTeacher = profile.role === "professor";
+  const profileHref = isTeacher ? "/professor/configuracoes" : "/aluno/perfil";
+  const profileLabel = isTeacher ? "Configurações" : "Meu perfil";
 
   return (
     <div className="app-layout">
@@ -46,15 +48,30 @@ export function AppShell({
             courseName && <div className="sidebar-course">🏫 {courseName}</div>
           )}
         </div>
-        <div className="sidebar-user">
-          <div className={`avatar avatar-${isTeacher ? "teacher" : "student"}`}>
-            {initialsOf(profile.name)}
+        <details className="sidebar-user-menu">
+          <summary className="sidebar-user" aria-label={`Abrir menu de ${profile.name}`}>
+            <div className={`avatar avatar-${isTeacher ? "teacher" : "student"}`}>
+              {initialsOf(profile.name)}
+            </div>
+            <div className="user-info">
+              <div className="name">{profile.name}</div>
+              <div className="email">{profile.email}</div>
+            </div>
+            <span className="user-menu-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div className="user-menu-popover">
+            <Link href={profileHref} className="user-menu-item">
+              <span aria-hidden="true">⚙️</span>
+              {profileLabel}
+            </Link>
+            <form action={signOut}>
+              <button type="submit" className="user-menu-item user-menu-signout">
+                <span aria-hidden="true">↪</span>
+                Sair
+              </button>
+            </form>
           </div>
-          <div className="user-info">
-            <div className="name">{profile.name}</div>
-            <div className="email">{profile.email}</div>
-          </div>
-        </div>
+        </details>
 
         <SidebarNav items={navItems} />
 
@@ -62,15 +79,6 @@ export function AppShell({
           <Link href="/sobre" className="sidebar-about">
             ℹ️ Sobre o sistema
           </Link>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="btn btn-secondary btn-sm"
-              style={{ width: "100%", justifyContent: "center" }}
-            >
-              ← Sair
-            </button>
-          </form>
         </div>
       </nav>
       <main className="main-content">{children}</main>
