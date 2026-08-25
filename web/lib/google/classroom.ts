@@ -93,6 +93,8 @@ export interface GoogleCourseWork {
   title: string;
   workType?: string;
   state?: string;
+  assigneeMode?: "ALL_STUDENTS" | "INDIVIDUAL_STUDENTS";
+  individualStudentsOptions?: { studentIds?: string[] };
   maxPoints?: number;
   creationTime?: string;
   dueDate?: { year: number; month: number; day: number };
@@ -112,6 +114,9 @@ export interface GoogleStudentSubmission {
 export interface GoogleAnnouncement {
   id: string;
   text?: string;
+  state?: string;
+  assigneeMode?: "ALL_STUDENTS" | "INDIVIDUAL_STUDENTS";
+  individualStudentsOptions?: { studentIds?: string[] };
   creationTime?: string;
   alternateLink?: string;
 }
@@ -149,6 +154,21 @@ export async function listAllStudentSubmissions(
   return listAllPages<GoogleStudentSubmission>(
     accessToken,
     `/courses/${courseId}/courseWork/-/studentSubmissions`,
+    "studentSubmissions"
+  );
+}
+
+/** Entregas de um único aluno. O filtro é aplicado pela própria API do
+ * Classroom, para que o dashboard do estudante nunca carregue trabalhos dos
+ * colegas nem mesmo na memória da função serverless. */
+export async function listStudentSubmissionsForUser(
+  accessToken: string,
+  courseId: string,
+  userId: string
+): Promise<GoogleStudentSubmission[]> {
+  return listAllPages<GoogleStudentSubmission>(
+    accessToken,
+    `/courses/${courseId}/courseWork/-/studentSubmissions?userId=${encodeURIComponent(userId)}`,
     "studentSubmissions"
   );
 }

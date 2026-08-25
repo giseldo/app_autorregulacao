@@ -29,6 +29,7 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
 
   const navItems = [
     { href: "/aluno", icon: "🏠", label: "Minha Semana", badge: journeyUnread || undefined },
+    { href: "/aluno/sala-de-aula", icon: "🎓", label: "Sala de Aula" },
     { href: "/aluno/questionario", icon: "📝", label: "Responder Questionário" },
     { href: "/aluno/sessao", icon: "⏱️", label: "Sessão de Estudo" },
     { href: "/aluno/historico", icon: "📈", label: "Meu Histórico" },

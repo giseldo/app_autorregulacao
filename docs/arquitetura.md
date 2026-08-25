@@ -60,6 +60,7 @@ web/
 - **Dica automática tem cooldown de 7 dias** por aluno/construto para não spammar o Classroom; a dica solicitada pelo aluno tem cooldown próprio de 3 dias.
 - **Lembretes da agenda** são preparados diariamente por `/api/cron/student-reminders`; `dedupe_key` impede duplicação. O estudante só lê e marca como visto, enquanto a service role é a única que cria as linhas.
 - **Turma ativa**: cookie de override (`active_course_id` / `active_student_course_id`) apontando para curso próprio; senão a matrícula/sync mais recente. Ver `lib/professorData.ts` e `lib/studentData.ts`.
+- **Dashboard Classroom do aluno**: `studentClassroomData.ts` revalida a matrícula, resolve somente o `google_user_id` daquele perfil e pede à API apenas as entregas desse usuário. O token do professor permanece em `google_tokens`; nenhum token, roster ou dado de colega é enviado ao navegador.
 - **`next build` roda sem env vars**: toda rota que toca Supabase lê cookies/auth e vira dinâmica.
 
 ## Segurança e consentimento
