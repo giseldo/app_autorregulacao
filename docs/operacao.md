@@ -43,9 +43,10 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 0007_llm_settings.sql      0014_student_tip_request.sql
                            0015_user_llm_settings.sql
                            0016_llm_compat_base_url.sql
+                           20260825185328_secure_user_llm_api_keys.sql
 ```
 
-> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta e a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria.
+> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta; a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria; e `20260825185328_secure_user_llm_api_keys.sql` move as chaves pessoais para o Supabase Vault e restringe seu acesso à camada server-side.
 
 ## Deploy (Vercel)
 

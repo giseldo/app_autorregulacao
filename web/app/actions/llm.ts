@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { isLlmProvider } from "@/lib/llmProviders";
 
 export type LlmActionState = { error?: string; success?: string } | undefined;
@@ -55,9 +54,8 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
 }
 
 /** Salva a configuração PESSOAL do perfil logado (override em user_llm_settings).
- * Vale para aluno e professor: o chatbot e a sugestão de meta passam a usar
- * esta conta com precedência sobre o padrão global. Escrita via client de
- * sessão — a RLS (migration 0015) garante que cada um mexe só na própria linha. */
+ * Vale para aluno e professor. A chave fica criptografada no Supabase Vault;
+ * a tabela pessoal guarda só a referência e nunca é acessada pelo navegador. */
 export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormData): Promise<LlmActionState> {
   const { profile } = await requireProfile();
 
@@ -69,16 +67,15 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
   if (!isLlmProvider(provider)) return { error: "Escolha um provedor válido." };
   if (!model) return { error: "Informe um modelo." };
 
-  const supabase = await createClient();
-  const { data: existing } = await supabase
+  const admin = createAdminClient();
+  const { data: existing } = await admin
     .from("user_llm_settings")
-    .select("api_key, base_url")
+    .select("base_url")
     .eq("profile_id", profile.id)
     .maybeSingle();
 
-  // Mesma semântica do padrão global: chave em branco mantém a salva; Base URL
-  // só é obrigatória no provedor "compativel".
-  const apiKey = apiKeyInput || existing?.api_key || null;
+  // Chave em branco não toca no segredo já salvo no Vault. Base URL só é
+  // obrigatória no provedor "compativel".
   const baseUrl =
     provider === "compativel" ? baseUrlInput || existing?.base_url || null : baseUrlInput || null;
   if (provider === "compativel" && !baseUrl) {
@@ -87,12 +84,11 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
     };
   }
 
-  const { error } = await supabase.from("user_llm_settings").upsert(
+  const { error } = await admin.from("user_llm_settings").upsert(
     {
       profile_id: profile.id,
       provider,
       model,
-      api_key: apiKey,
       base_url: baseUrl,
       updated_at: new Date().toISOString(),
     },
@@ -110,17 +106,37 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
     return { error: error.message };
   }
 
+  // Só cria/atualiza o segredo quando o usuário informou uma chave nova. O RPC
+  // é restrito à service_role e associa o segredo à linha recém-salva.
+  if (apiKeyInput) {
+    const { error: keyError } = await admin.rpc("set_user_llm_api_key", {
+      p_profile_id: profile.id,
+      p_api_key: apiKeyInput,
+    });
+    if (keyError) {
+      return {
+        error:
+          "A configuração foi salva, mas não foi possível proteger a chave no Vault: " + keyError.message,
+      };
+    }
+  }
+
   revalidatePath("/professor/configuracoes");
   revalidatePath("/aluno/perfil");
-  return { success: "Configuração pessoal salva — ela passa a valer para o seu chatbot." };
+  return {
+    success: apiKeyInput
+      ? "Configuração pessoal salva — sua chave ficou protegida e não precisará ser informada novamente."
+      : "Configuração pessoal salva — a chave protegida anteriormente foi mantida.",
+  };
 }
 
 /** Remove o override pessoal; a conta volta a usar o padrão global do app. */
 export async function clearMyLlmSettings(): Promise<LlmActionState> {
   const { profile } = await requireProfile();
-  const supabase = await createClient();
+  const admin = createAdminClient();
 
-  const { error } = await supabase.from("user_llm_settings").delete().eq("profile_id", profile.id);
+  // O trigger da migration do Vault também apaga o segredo associado.
+  const { error } = await admin.from("user_llm_settings").delete().eq("profile_id", profile.id);
   if (error) return { error: error.message };
 
   revalidatePath("/professor/configuracoes");

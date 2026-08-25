@@ -19,7 +19,7 @@ Organizadas por papel. Tudo o que o aluno vê depende do aceite do TCLE; tudo qu
 - **Relatório PDF** (`/professor/turma/relatorio`) — versão de impressão com identificação da turma, resumo, situação por aluno, médias por construto, α e avaliação das recomendações. O navegador ("Salvar como PDF" na janela de impressão) faz a conversão.
 
 ### Configuração
-- **Meu chatbot** (`/professor/configuracoes` e `/aluno/perfil`) — qualquer conta pode definir provedor/modelo/chave **pessoais** (`user_llm_settings`), que vencem o padrão do app; há botão para voltar ao padrão.
+- **Meu chatbot** (`/professor/configuracoes` e `/aluno/perfil`) — qualquer conta pode definir provedor/modelo/chave **pessoais**, que vencem o padrão do app; a chave é associada ao perfil e criptografada no Supabase Vault, nunca volta ao navegador e não precisa ser informada novamente. Há botão para voltar ao padrão.
 - **Padrão do app** (`/professor/configuracoes`) — provedor global na tabela `llm_settings`; a env `GROQ_API_KEY` é só bootstrap. Precedência: pessoal → global → bootstrap.
 - **Provedores suportados** (todos via protocolo OpenAI de chat/completions): Groq, DeepSeek, OpenRouter, xAI (Grok) e **OpenAI compatível** — endpoint próprio informando a Base URL completa (Ollama, vLLM, LM Studio, gateways; coluna `base_url`, migration 0016).
 

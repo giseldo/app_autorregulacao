@@ -145,7 +145,8 @@ export function LlmSettingsForm({
             <a href={info.keyHelpUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>
               {info.keyHelpUrl}
             </a>
-            . Fica guardada só no servidor; esta tela nunca volta a mostrar o valor.
+            . Depois de salvar, a chave fica criptografada e associada à sua conta. Você não precisa informá-la
+            novamente; esta tela nunca volta a mostrar o valor.
           </p>
         </div>
 

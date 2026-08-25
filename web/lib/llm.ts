@@ -56,9 +56,17 @@ async function getGlobalSettings(): Promise<InternalSettings> {
 /** Override pessoal da conta (user_llm_settings); null se não houver linha. */
 async function getPersonalSettings(profileId: string): Promise<InternalSettings | null> {
   const admin = createAdminClient();
-  const { data } = await admin.from("user_llm_settings").select("*").eq("profile_id", profileId).maybeSingle();
+  const { data } = await admin
+    .from("user_llm_settings")
+    .select("provider, model, base_url, api_key_secret_id")
+    .eq("profile_id", profileId)
+    .maybeSingle();
   if (!data) return null;
-  return buildSettings(data.provider, data.model, data.api_key, data.base_url);
+
+  const { data: storedKey } = data.api_key_secret_id
+    ? await admin.rpc("get_user_llm_api_key", { p_profile_id: profileId })
+    : { data: null };
+  return buildSettings(data.provider, data.model, storedKey, data.base_url);
 }
 
 /** Resolve a configuração EM VIGOR para uma conta. A pessoal vence quando tem
@@ -105,7 +113,7 @@ export async function getMyLlmSettingsPublic(profileId: string): Promise<{
       const admin = createAdminClient();
       const { data } = await admin
         .from("user_llm_settings")
-        .select("provider, model, api_key, base_url")
+        .select("provider, model, api_key_secret_id, base_url")
         .eq("profile_id", profileId)
         .maybeSingle();
       return data;
@@ -119,7 +127,7 @@ export async function getMyLlmSettingsPublic(profileId: string): Promise<{
     temPessoal: adminResult != null,
     provider: adminResult ? fallbackProvider : ativa.settings.provider,
     model: adminResult?.model || "",
-    hasApiKey: !!adminResult?.api_key,
+    hasApiKey: !!adminResult?.api_key_secret_id,
     baseUrl: adminResult?.base_url ?? "",
     source: ativa.source,
   };

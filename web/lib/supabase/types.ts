@@ -179,7 +179,7 @@ export type UserLlmSettingsRow = {
   profile_id: string;
   provider: string;
   model: string;
-  api_key: string | null;
+  api_key_secret_id: string | null;
   base_url: string | null;
   updated_at: string;
 };
@@ -240,6 +240,15 @@ export type Database = {
       >;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      set_user_llm_api_key: {
+        Args: { p_profile_id: string; p_api_key: string };
+        Returns: string;
+      };
+      get_user_llm_api_key: {
+        Args: { p_profile_id: string };
+        Returns: string | null;
+      };
+    };
   };
 };
