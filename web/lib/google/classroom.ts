@@ -121,6 +121,52 @@ export interface GoogleAnnouncement {
   alternateLink?: string;
 }
 
+/** Padroniza uma atividade em 100 pontos antes da correção binária em lote. */
+export async function setCourseWorkMaxPoints(
+  accessToken: string,
+  courseId: string,
+  courseWorkId: string
+): Promise<void> {
+  await classroomFetch(
+    accessToken,
+    `/courses/${courseId}/courseWork/${courseWorkId}?updateMask=maxPoints`,
+    { method: "PATCH", body: JSON.stringify({ maxPoints: 100 }) }
+  );
+}
+
+/** Registra a nota final e a nota provisória exigida pelo Classroom. */
+export async function gradeStudentSubmission(
+  accessToken: string,
+  courseId: string,
+  courseWorkId: string,
+  submissionId: string,
+  grade: 0 | 100
+): Promise<void> {
+  await classroomFetch(
+    accessToken,
+    `/courses/${courseId}/courseWork/${courseWorkId}/studentSubmissions/${submissionId}` +
+      `?updateMask=draftGrade%2CassignedGrade`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ draftGrade: grade, assignedGrade: grade }),
+    }
+  );
+}
+
+/** Devolve a atividade ao aluno depois do lançamento da nota. */
+export async function returnStudentSubmission(
+  accessToken: string,
+  courseId: string,
+  courseWorkId: string,
+  submissionId: string
+): Promise<void> {
+  await classroomFetch(
+    accessToken,
+    `/courses/${courseId}/courseWork/${courseWorkId}/studentSubmissions/${submissionId}:return`,
+    { method: "POST", body: "{}" }
+  );
+}
+
 async function listAllPages<T>(
   accessToken: string,
   path: string,

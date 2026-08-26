@@ -6,6 +6,7 @@ import { pearson, type CorrelationResult } from "@/lib/stats";
 import { getCourseInteraction } from "@/lib/interactionData";
 import { GoogleTokenMissingError } from "@/lib/google/classroom";
 import { BarChart } from "@/components/charts/BarChart";
+import { ClassroomBulkGradeButton } from "@/components/ClassroomBulkGradeButton";
 
 function fmtDate(iso: string | null) {
   if (!iso) return "sem prazo";
@@ -131,6 +132,20 @@ export default async function DashboardInteracaoPage() {
 
       {data && (
         <>
+          <div className="card mb-4">
+            <div className="card-header">
+              <h3>Correção em lote</h3>
+            </div>
+            <div className="card-body">
+              <p className="text-sm text-muted mb-3">
+                Padroniza as atividades publicadas em 100 pontos, atribui <strong>100</strong> aos trabalhos
+                entregues e <strong>0</strong> aos não entregues, para todos os alunos, e devolve os trabalhos
+                no Google Classroom. Notas existentes serão substituídas.
+              </p>
+              <ClassroomBulkGradeButton />
+            </div>
+          </div>
+
           <div className="grid-4 mb-4">
             <div className="stat-card">
               <div className="stat-icon" style={{ background: "#EEF2FF" }}>📝</div>

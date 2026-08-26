@@ -14,9 +14,116 @@ import {
   listCourses,
   listStudents,
   createCourseWorkMaterial,
+  gradeStudentSubmission,
+  listAllStudentSubmissions,
+  listCourseWork,
+  returnStudentSubmission,
+  setCourseWorkMaxPoints,
 } from "@/lib/google/classroom";
 
 export type ActionState = { error?: string; success?: string } | undefined;
+
+const CORRECAO_CONCORRENCIA = 5;
+
+async function executarEmLotes<T>(itens: T[], fn: (item: T) => Promise<void>): Promise<void> {
+  for (let i = 0; i < itens.length; i += CORRECAO_CONCORRENCIA) {
+    await Promise.all(itens.slice(i, i + CORRECAO_CONCORRENCIA).map(fn));
+  }
+}
+
+/** Corrige toda a turma com a regra binária solicitada: 100 para uma entrega
+ * que chegou ao professor e 0 para as demais; em seguida devolve cada envio. */
+export async function gradeAllClassroomSubmissions(
+  _prev: ActionState,
+  _formData: FormData
+): Promise<ActionState> {
+  void _prev;
+  void _formData;
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Sincronize e selecione uma turma antes de corrigir as atividades." };
+
+  try {
+    const token = await getTeacherAccessToken(profile.id);
+    const [courseWork, submissions] = await Promise.all([
+      listCourseWork(token, course.google_course_id),
+      listAllStudentSubmissions(token, course.google_course_id),
+    ]);
+
+    const atividades = courseWork.filter((item) => item.state === "PUBLISHED");
+    const idsAtividades = new Set(atividades.map((item) => item.id));
+    const entregas = submissions.filter((item) => idsAtividades.has(item.courseWorkId));
+
+    if (atividades.length === 0 || entregas.length === 0) {
+      return { error: "Não há atividades publicadas com envios de alunos para corrigir nesta turma." };
+    }
+
+    const atividadesComErro = new Set<string>();
+    await executarEmLotes(atividades, async (atividade) => {
+      try {
+        await setCourseWorkMaxPoints(token, course.google_course_id, atividade.id);
+      } catch {
+        atividadesComErro.add(atividade.id);
+      }
+    });
+
+    let notas100 = 0;
+    let notas0 = 0;
+    let devolvidas = 0;
+    let falhas = 0;
+
+    await executarEmLotes(entregas, async (submission) => {
+      if (atividadesComErro.has(submission.courseWorkId)) {
+        falhas += 1;
+        return;
+      }
+
+      const entregue = submission.state === "TURNED_IN" || submission.state === "RETURNED";
+      const nota = entregue ? 100 : 0;
+      try {
+        await gradeStudentSubmission(
+          token,
+          course.google_course_id,
+          submission.courseWorkId,
+          submission.id,
+          nota
+        );
+        if (nota === 100) notas100 += 1;
+        else notas0 += 1;
+
+        if (submission.state !== "RETURNED") {
+          await returnStudentSubmission(
+            token,
+            course.google_course_id,
+            submission.courseWorkId,
+            submission.id
+          );
+        }
+        devolvidas += 1;
+      } catch {
+        falhas += 1;
+      }
+    });
+
+    revalidatePath("/professor/dashboard-interacao");
+    const resumo = `${notas100} nota(s) 100, ${notas0} nota(s) 0 e ${devolvidas} atividade(s) devolvida(s).`;
+    if (falhas > 0 || atividadesComErro.size > 0) {
+      return {
+        error:
+          `Correção parcialmente concluída: ${resumo} ` +
+          `${falhas} envio(s) falharam; ${atividadesComErro.size} atividade(s) não puderam ser configuradas com valor 100.`,
+      };
+    }
+    return { success: `Correção em lote concluída: ${resumo}` };
+  } catch (e) {
+    return {
+      error:
+        "Não foi possível corrigir as atividades no Google Classroom: " +
+        (e instanceof Error ? e.message : "erro desconhecido") +
+        ". Se esta permissão ainda não foi autorizada, saia e entre novamente como professor.",
+    };
+  }
+}
 
 /** Troca a turma "ativa" exibida em todo o painel do professor (dashboard,
  * alunos, enviar-sugestão, etc — todos leem getActiveCourse). Guardado num
