@@ -105,7 +105,7 @@ export interface GoogleStudentSubmission {
   id: string;
   courseWorkId: string;
   userId: string;
-  state?: string; // NEW | CREATED | TURNED_IN | RETURNED | RECLAIMED_BY_STUDENT
+  state?: string; // CREATED | TURNED_IN | RETURNED | RECLAIMED_BY_STUDENT | STUDENT_EDITED_AFTER_TURN_IN
   late?: boolean;
   assignedGrade?: number;
   updateTime?: string;

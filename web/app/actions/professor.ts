@@ -31,6 +31,10 @@ async function executarEmLotes<T>(itens: T[], fn: (item: T) => Promise<void>): P
   }
 }
 
+function foiEntregue(state?: string): boolean {
+  return state === "TURNED_IN" || state === "RETURNED" || state === "STUDENT_EDITED_AFTER_TURN_IN";
+}
+
 /** Corrige toda a turma com a regra binária solicitada: 100 para uma entrega
  * que chegou ao professor e 0 para as demais; em seguida devolve cada envio. */
 export async function gradeAllClassroomSubmissions(
@@ -78,7 +82,7 @@ export async function gradeAllClassroomSubmissions(
         return;
       }
 
-      const entregue = submission.state === "TURNED_IN" || submission.state === "RETURNED";
+      const entregue = foiEntregue(submission.state);
       const nota = entregue ? 100 : 0;
       try {
         await gradeStudentSubmission(
@@ -119,6 +123,85 @@ export async function gradeAllClassroomSubmissions(
     return {
       error:
         "Não foi possível corrigir as atividades no Google Classroom: " +
+        (e instanceof Error ? e.message : "erro desconhecido") +
+        ". Se esta permissão ainda não foi autorizada, saia e entre novamente como professor.",
+    };
+  }
+}
+
+/** Atribui zero somente aos envios que ainda não foram entregues, preservando
+ * integralmente as notas e os estados dos trabalhos já entregues. */
+export async function gradeMissingClassroomSubmissionsZero(
+  _prev: ActionState,
+  _formData: FormData
+): Promise<ActionState> {
+  void _prev;
+  void _formData;
+  const { profile } = await requireProfile("professor");
+  const course = await getActiveCourse(profile.id);
+  if (!course) return { error: "Sincronize e selecione uma turma antes de atribuir as notas." };
+
+  try {
+    const token = await getTeacherAccessToken(profile.id);
+    const [courseWork, submissions] = await Promise.all([
+      listCourseWork(token, course.google_course_id),
+      listAllStudentSubmissions(token, course.google_course_id),
+    ]);
+    const atividades = courseWork.filter((item) => item.state === "PUBLISHED");
+    const idsAtividades = new Set(atividades.map((item) => item.id));
+    const naoEntregues = submissions.filter(
+      (item) => idsAtividades.has(item.courseWorkId) && !foiEntregue(item.state)
+    );
+
+    if (naoEntregues.length === 0) {
+      return { success: "Nenhuma atividade não entregue foi encontrada. Nenhuma nota foi alterada." };
+    }
+
+    const idsComPendencias = new Set(naoEntregues.map((item) => item.courseWorkId));
+    const atividadesComErro = new Set<string>();
+    await executarEmLotes(
+      atividades.filter((item) => idsComPendencias.has(item.id)),
+      async (atividade) => {
+        try {
+          await setCourseWorkMaxPoints(token, course.google_course_id, atividade.id);
+        } catch {
+          atividadesComErro.add(atividade.id);
+        }
+      }
+    );
+
+    let notas0 = 0;
+    let falhas = 0;
+    await executarEmLotes(naoEntregues, async (submission) => {
+      if (atividadesComErro.has(submission.courseWorkId)) {
+        falhas += 1;
+        return;
+      }
+      try {
+        await gradeStudentSubmission(
+          token,
+          course.google_course_id,
+          submission.courseWorkId,
+          submission.id,
+          0
+        );
+        notas0 += 1;
+      } catch {
+        falhas += 1;
+      }
+    });
+
+    revalidatePath("/professor/dashboard-interacao");
+    if (falhas > 0) {
+      return {
+        error: `Operação parcialmente concluída: ${notas0} nota(s) 0 atribuída(s) e ${falhas} falha(s).`,
+      };
+    }
+    return { success: `${notas0} atividade(s) não entregue(s) receberam nota 0.` };
+  } catch (e) {
+    return {
+      error:
+        "Não foi possível atribuir nota 0 no Google Classroom: " +
         (e instanceof Error ? e.message : "erro desconhecido") +
         ". Se esta permissão ainda não foi autorizada, saia e entre novamente como professor.",
     };
