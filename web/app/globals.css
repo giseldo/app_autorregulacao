@@ -31,6 +31,296 @@ body {
   margin: 0;
 }
 
+/* ─── NEO — CHATBOT ─── */
+.neo-chat-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #ede7ff;
+  box-shadow: 0 14px 30px rgba(49, 46, 129, 0.3);
+  cursor: pointer;
+  z-index: 900;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.neo-chat-launcher:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 18px 36px rgba(49, 46, 129, 0.36);
+}
+.neo-chat-launcher:focus-visible {
+  outline: 3px solid #22d3ee;
+  outline-offset: 3px;
+}
+.neo-chat-launcher-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.neo-chat-close {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(26, 26, 78, 0.72);
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
+}
+.neo-chat-unread {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.neo-chat-nudge {
+  position: fixed;
+  right: 24px;
+  bottom: 101px;
+  max-width: 250px;
+  padding: 10px 14px;
+  border: 1px solid #ddd6fe;
+  border-radius: 14px 14px 4px 14px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  z-index: 899;
+  animation: neo-nudge-in 0.3s ease-out;
+}
+.neo-chat-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 104px;
+  width: 370px;
+  max-width: calc(100vw - 48px);
+  height: 540px;
+  max-height: calc(100vh - 144px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(30, 27, 75, 0.24);
+  z-index: 900;
+  animation: neo-panel-in 0.22s ease-out;
+}
+.neo-chat-header {
+  min-height: 70px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(135deg, #1a1a4e 0%, #6d28d9 100%);
+  color: #fff;
+}
+.neo-chat-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.neo-chat-identity strong,
+.neo-chat-identity span {
+  display: block;
+}
+.neo-chat-identity strong {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.neo-chat-identity span {
+  margin-top: 2px;
+  color: #e9d5ff;
+  font-size: 11px;
+}
+.neo-chat-header-avatar,
+.neo-chat-message-avatar {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.neo-chat-header-avatar {
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+}
+.neo-chat-prompt-toggle {
+  flex: none;
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.neo-chat-prompt-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.neo-chat-prompt {
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
+  white-space: pre-wrap;
+}
+.neo-chat-prompt > div + div {
+  margin-top: 6px;
+}
+.neo-chat-muted {
+  color: var(--text-muted);
+}
+.neo-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(180deg, #f8f7ff 0%, #fff 36%);
+}
+.neo-chat-message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+.neo-chat-message-row.is-user {
+  justify-content: flex-end;
+}
+.neo-chat-message-avatar {
+  width: 29px;
+  height: 29px;
+  border: 1px solid #ddd6fe;
+}
+.neo-chat-message {
+  max-width: 82%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.neo-chat-message-row.is-assistant .neo-chat-message {
+  border: 1px solid #ede9fe;
+  border-bottom-left-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(76, 29, 149, 0.07);
+}
+.neo-chat-message-row.is-user .neo-chat-message {
+  border-bottom-right-radius: 4px;
+  background: var(--primary);
+  color: #fff;
+}
+.neo-chat-typing {
+  padding-bottom: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.neo-chat-error {
+  align-self: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: var(--danger);
+  font-size: 12px;
+}
+.neo-chat-quick-actions {
+  padding: 8px 12px 0;
+  border-top: 1px solid var(--border);
+  background: #fff;
+}
+.neo-chat-quick-actions button {
+  padding: 7px 10px;
+  border: 1px solid #c4b5fd;
+  border-radius: 999px;
+  background: #f5f3ff;
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.neo-chat-quick-actions button:hover {
+  border-color: var(--primary);
+  background: #ede9fe;
+}
+.neo-chat-quick-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.neo-chat-composer {
+  padding: 9px 10px 10px;
+  display: flex;
+  gap: 7px;
+  background: #fff;
+}
+.neo-chat-composer .form-control {
+  min-width: 0;
+  padding: 9px 11px;
+  border-width: 1px;
+  font-size: 13px;
+}
+.neo-chat-composer .btn {
+  width: 40px;
+  padding: 0;
+}
+
+@keyframes neo-panel-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes neo-nudge-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .neo-chat-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+  .neo-chat-nudge {
+    right: 16px;
+    bottom: 92px;
+  }
+  .neo-chat-panel {
+    right: 12px;
+    bottom: 94px;
+    width: calc(100vw - 24px);
+    max-width: none;
+    height: min(560px, calc(100vh - 112px));
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neo-chat-launcher,
+  .neo-chat-panel,
+  .neo-chat-nudge {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* ─── LOGIN ─── */
 .login-screen {
   min-height: 100vh;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
 interface Message {
   role: "user" | "assistant";
@@ -12,25 +13,61 @@ interface PromptMessage {
   content: string;
 }
 
-const GREETING: Record<"aluno" | "professor", string> = {
-  aluno: "Oi! 👋 Sou o assistente do NeoAVA-ARA. Posso te dar dicas de estudo e motivação. Como posso ajudar?",
-  professor:
-    "Olá! 👋 Sou o assistente do NeoAVA-ARA. Posso ajudar a interpretar os construtos de autorregulação e " +
-    "sugerir recomendações para seus alunos. Como posso ajudar?",
-};
+const NEO_AVATAR = "/images/neo-avatar.png";
+const TIP_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
+const STUDY_TIPS = [
+  "Comece pequeno: escolha uma tarefa e estude por 15 minutos sem interrupções. Depois, decida se quer continuar.",
+  "Antes de estudar, escreva em uma frase o que você quer aprender. Um objetivo claro ajuda a manter o foco.",
+  "Ao terminar um conteúdo, feche o material e explique com suas palavras o que entendeu. Isso fortalece a memória.",
+  "Deixe na mesa apenas o que será usado na próxima tarefa. Um ambiente mais simples reduz distrações.",
+  "Intercale estudo e pausa: 25 minutos de concentração e 5 de descanso já formam um ótimo começo.",
+  "Se uma tarefa parecer grande, transforme-a em três passos bem pequenos e comece pelo mais fácil.",
+];
 
-export function Chatbot({ role }: { role: "aluno" | "professor" }) {
+function firstNameOf(name: string) {
+  return name.trim().split(/\s+/)[0] || "estudante";
+}
+
+function greetingFor(role: "aluno" | "professor", profileName: string) {
+  if (role === "aluno") {
+    return `Oi, ${firstNameOf(profileName)}! Eu sou a Neo. Posso conversar com você e ajudar com dicas de estudo, organização e motivação. Como posso ajudar hoje?`;
+  }
+
+  return (
+    `Olá, ${firstNameOf(profileName)}! Eu sou a Neo, assistente do NeoAVA-ARA. ` +
+    "Posso ajudar a interpretar os construtos de autorregulação e sugerir recomendações para seus alunos."
+  );
+}
+
+function tipFor(profileId: string) {
+  const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const profileSeed = [...profileId].reduce((total, char) => total + char.charCodeAt(0), 0);
+  return STUDY_TIPS[(day + profileSeed) % STUDY_TIPS.length];
+}
+
+export function Chatbot({
+  role,
+  profileId,
+  profileName,
+}: {
+  role: "aluno" | "professor";
+  profileId: string;
+  profileName: string;
+}) {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", content: GREETING[role] }]);
+  const [messages, setMessages] = useState<Message[]>([
+    { role: "assistant", content: greetingFor(role, profileName) },
+  ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<PromptMessage[] | null>(null);
+  const [showNudge, setShowNudge] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, open]);
 
   useEffect(() => {
@@ -43,13 +80,56 @@ export function Chatbot({ role }: { role: "aluno" | "professor" }) {
       .catch(() => {});
   }, [open, lastPrompt]);
 
-  async function send() {
-    const text = input.trim();
+  useEffect(() => {
+    if (role !== "aluno") return;
+
+    const storageKey = `neoava:neo-tip:v1:${profileId}`;
+    let lastTip = 0;
+    try {
+      lastTip = Number(window.localStorage.getItem(storageKey)) || 0;
+    } catch {
+      // O chat continua funcionando quando o navegador bloqueia o armazenamento local.
+    }
+
+    if (Date.now() - lastTip < TIP_INTERVAL_MS) return;
+
+    const timer = window.setTimeout(() => {
+      const tip = tipFor(profileId);
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          content: `💡 Dica da Neo: ${tip}\n\nSe quiser, posso adaptar essa ideia à matéria que você vai estudar.`,
+        },
+      ]);
+      setShowNudge(true);
+      try {
+        window.localStorage.setItem(storageKey, String(Date.now()));
+      } catch {
+        // Sem persistência, a dica desta sessão ainda é exibida normalmente.
+      }
+    }, 2500);
+
+    return () => window.clearTimeout(timer);
+  }, [profileId, role]);
+
+  function toggleChat() {
+    setOpen((current) => !current);
+    setShowNudge(false);
+  }
+
+  function openChat() {
+    setOpen(true);
+    setShowNudge(false);
+  }
+
+  async function send(suggestedText?: string) {
+    const text = (suggestedText ?? input).trim();
     if (!text || loading) return;
 
     const next = [...messages, { role: "user" as const, content: text }];
     setMessages(next);
-    setInput("");
+    if (suggestedText === undefined) setInput("");
     setError(null);
     setLoading(true);
 
@@ -61,10 +141,10 @@ export function Chatbot({ role }: { role: "aluno" | "professor" }) {
       });
       const json = await res.json();
       if (json.promptSent) setLastPrompt(json.promptSent);
-      if (!res.ok) throw new Error(json.error ?? "Falha ao falar com o chatbot.");
+      if (!res.ok) throw new Error(json.error ?? "Falha ao falar com a Neo.");
       setMessages([...next, { role: "assistant", content: json.reply }]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao falar com o chatbot.");
+      setError(e instanceof Error ? e.message : "Falha ao falar com a Neo.");
     } finally {
       setLoading(false);
     }
@@ -72,154 +152,115 @@ export function Chatbot({ role }: { role: "aluno" | "professor" }) {
 
   return (
     <>
+      {showNudge && !open && (
+        <button type="button" className="neo-chat-nudge" onClick={openChat}>
+          Separei uma dica rápida para você ✨
+        </button>
+      )}
+
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Abrir chatbot"
-        style={{
-          position: "fixed",
-          right: 24,
-          bottom: 24,
-          width: 56,
-          height: 56,
-          borderRadius: "50%",
-          background: "var(--primary)",
-          color: "#fff",
-          border: "none",
-          boxShadow: "var(--shadow-lg)",
-          fontSize: 24,
-          cursor: "pointer",
-          zIndex: 900,
-        }}
+        onClick={toggleChat}
+        aria-label={open ? "Fechar conversa com a Neo" : "Conversar com a Neo"}
+        aria-expanded={open}
+        className={`neo-chat-launcher${open ? " is-open" : ""}`}
       >
-        {open ? "✕" : "💬"}
+        <Image src={NEO_AVATAR} alt="" width={72} height={72} sizes="64px" className="neo-chat-launcher-image" />
+        {open && <span className="neo-chat-close" aria-hidden="true">×</span>}
+        {showNudge && !open && <span className="neo-chat-unread" aria-hidden="true" />}
       </button>
 
       {open && (
-        <div
-          style={{
-            position: "fixed",
-            right: 24,
-            bottom: 92,
-            width: 340,
-            maxWidth: "calc(100vw - 48px)",
-            height: 460,
-            maxHeight: "calc(100vh - 140px)",
-            background: "var(--surface)",
-            borderRadius: "var(--radius)",
-            boxShadow: "var(--shadow-lg)",
-            border: "1px solid var(--border)",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            zIndex: 900,
-          }}
-        >
-          <div
-            style={{
-              padding: "12px 16px",
-              background: "var(--primary)",
-              color: "#fff",
-              fontWeight: 600,
-              fontSize: 14,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <span>🤖 Assistente NeoAVA-ARA</span>
+        <section className="neo-chat-panel" role="dialog" aria-label="Conversa com a Neo">
+          <header className="neo-chat-header">
+            <div className="neo-chat-identity">
+              <Image src={NEO_AVATAR} alt="Neo" width={48} height={48} sizes="44px" className="neo-chat-header-avatar" />
+              <div>
+                <strong>Neo</strong>
+                <span>Sua companheira de estudos</span>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={() => setShowPrompt((v) => !v)}
+              onClick={() => setShowPrompt((current) => !current)}
               title="Ver prompt enviado ao modelo"
               aria-label="Ver prompt enviado ao modelo"
-              style={{
-                background: "transparent",
-                border: "1px solid rgba(255,255,255,0.6)",
-                borderRadius: 6,
-                color: "#fff",
-                fontSize: 11,
-                padding: "2px 6px",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
+              className="neo-chat-prompt-toggle"
             >
               {showPrompt ? "Ocultar prompt" : "Ver prompt"}
             </button>
-          </div>
+          </header>
 
           {showPrompt && (
-            <div
-              style={{
-                maxHeight: 160,
-                overflowY: "auto",
-                padding: 10,
-                borderBottom: "1px solid var(--border)",
-                background: "var(--bg)",
-                fontFamily: "monospace",
-                fontSize: 11,
-                whiteSpace: "pre-wrap",
-              }}
-            >
+            <div className="neo-chat-prompt">
               {lastPrompt ? (
-                lastPrompt.map((m, i) => (
-                  <div key={i} style={{ marginBottom: 6 }}>
-                    <strong>[{m.role}]</strong> {m.content}
+                lastPrompt.map((message, index) => (
+                  <div key={index}>
+                    <strong>[{message.role}]</strong> {message.content}
                   </div>
                 ))
               ) : (
-                <div style={{ color: "var(--text-muted)" }}>Carregando prompt…</div>
+                <div className="neo-chat-muted">Carregando prompt…</div>
               )}
             </div>
           )}
 
-          <div ref={listRef} style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-            {messages.map((m, i) => (
-              <div
-                key={i}
-                style={{
-                  alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-                  background: m.role === "user" ? "var(--primary)" : "var(--bg)",
-                  color: m.role === "user" ? "#fff" : "var(--text)",
-                  padding: "8px 12px",
-                  borderRadius: 12,
-                  fontSize: 13,
-                  maxWidth: "85%",
-                  whiteSpace: "pre-wrap",
-                }}
-              >
-                {m.content}
+          <div
+            ref={listRef}
+            className="neo-chat-messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            {messages.map((message, index) => (
+              <div key={index} className={`neo-chat-message-row is-${message.role}`}>
+                {message.role === "assistant" && (
+                  <Image src={NEO_AVATAR} alt="" width={32} height={32} sizes="28px" className="neo-chat-message-avatar" />
+                )}
+                <div className="neo-chat-message">{message.content}</div>
               </div>
             ))}
             {loading && (
-              <div style={{ alignSelf: "flex-start", fontSize: 13, color: "var(--text-muted)" }}>Digitando…</div>
+              <div className="neo-chat-message-row is-assistant">
+                <Image src={NEO_AVATAR} alt="" width={32} height={32} sizes="28px" className="neo-chat-message-avatar" />
+                <div className="neo-chat-typing">Neo está digitando…</div>
+              </div>
             )}
-            {error && (
-              <div style={{ alignSelf: "flex-start", fontSize: 12, color: "var(--danger)" }}>{error}</div>
-            )}
+            {error && <div className="neo-chat-error">{error}</div>}
           </div>
 
-          <div style={{ display: "flex", gap: 6, padding: 10, borderTop: "1px solid var(--border)" }}>
+          {role === "aluno" && (
+            <div className="neo-chat-quick-actions">
+              <button
+                type="button"
+                onClick={() => void send("Neo, me dê uma dica rápida e prática de estudo para hoje.")}
+                disabled={loading}
+              >
+                ✨ Quero uma dica
+              </button>
+            </div>
+          )}
+
+          <form
+            className="neo-chat-composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+          >
             <input
               className="form-control"
-              style={{ fontSize: 13 }}
               placeholder="Escreva sua mensagem…"
+              aria-label="Mensagem para a Neo"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
+              onChange={(event) => setInput(event.target.value)}
               disabled={loading}
             />
-            <button type="button" className="btn btn-primary btn-sm" onClick={send} disabled={loading || !input.trim()}>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !input.trim()} aria-label="Enviar mensagem">
               ➤
             </button>
-          </div>
-        </div>
+          </form>
+        </section>
       )}
     </>
   );

@@ -82,7 +82,11 @@ export function AppShell({
         </div>
       </nav>
       <main className="main-content">{children}</main>
-      <Chatbot role={isTeacher ? "professor" : "aluno"} />
+      <Chatbot
+        role={isTeacher ? "professor" : "aluno"}
+        profileId={profile.id}
+        profileName={profile.name}
+      />
     </div>
   );
 }
