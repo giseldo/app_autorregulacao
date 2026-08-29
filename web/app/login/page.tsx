@@ -15,7 +15,7 @@ const STEPS = [
   {
     n: "3",
     title: "Recomendação certa, na hora certa",
-    text: "O sistema aponta os construtos abaixo do limite definido para a turma e sugere a dica correspondente, publicada no Classroom.",
+    text: "O sistema aponta os construtos abaixo do limite definido para a turma e sugere a recomendação correspondente, publicada no Classroom.",
   },
   {
     n: "4",
@@ -42,8 +42,8 @@ const FEATURES = [
   },
   {
     icon: "✉️",
-    title: "Dicas automáticas semanais",
-    text: "Toda semana o sistema identifica o construto mais baixo de cada aluno e envia a dica correspondente, sem repetir a mesma recomendação em 7 dias.",
+    title: "Recomendações automáticas semanais",
+    text: "Toda semana o sistema identifica o construto mais baixo de cada aluno e envia a recomendação correspondente, sem repeti-la por 7 dias.",
   },
   {
     icon: "💬",
@@ -53,7 +53,7 @@ const FEATURES = [
   {
     icon: "⭐",
     title: "Avaliação das recomendações",
-    text: "O aluno avalia cada dica recebida. O retorno alimenta a pesquisa e ajuda o professor a saber o que realmente funciona.",
+    text: "O aluno avalia cada recomendação recebida. O retorno alimenta a pesquisa e ajuda o professor a saber o que realmente funciona.",
   },
   {
     icon: "📥",
@@ -74,8 +74,8 @@ const AUDIENCE = [
     items: [
       "Responder o questionário quantas vezes o professor aplicar",
       "Radar com o perfil atual e gráfico de evolução entre aplicações",
-      "Caixa de recomendações com as dicas recebidas do professor",
-      "Espaço para avaliar se cada dica ajudou de verdade",
+      "Caixa com as recomendações recebidas do professor",
+      "Espaço para avaliar se cada recomendação ajudou de verdade",
     ],
   },
   {

@@ -9,7 +9,7 @@ export function AutoTipTestButton() {
   return (
     <form action={formAction}>
       <button type="submit" className="btn btn-primary" disabled={pending}>
-        {pending ? "Enviando…" : "🤖 Enviar dica automática de teste"}
+        {pending ? "Enviando…" : "🤖 Enviar recomendação automática de teste"}
       </button>
       {state?.error && (
         <div className="alert alert-danger mt-3">

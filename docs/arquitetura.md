@@ -6,7 +6,7 @@
 - **Supabase** — Postgres + Auth (Google OAuth) + Row Level Security
 - **Google Classroom API** — turmas, alunos, atividades/entregas, publicação de material
 - **Chart.js / react-chartjs-2** — gráficos (radar, linha, barra)
-- **Vercel** — hospedagem e cron semanal da dica automática
+- **Vercel** — hospedagem e cron semanal da recomendação automática
 - **Vitest** — testes unitários de lógica pura (`lib/*.test.ts`)
 
 ## Estrutura de pastas (raiz efetiva: `web/`)
@@ -40,8 +40,8 @@ web/
 | `courses`, `enrollments`, `course_roster` | turma sincronizada do Classroom; matriculados logados; roster bruto |
 | `mslq_questions`, `mslq_applications`, `mslq_answers` | banco de questões; uma aplicação por resposta ao questionário; respostas item a item |
 | `application_rounds` | janelas pré/pós/extra abertas pelo professor |
-| `recommendation_templates(+_constructs)` | modelos de dica por construto (semeados em 0004/0008) |
-| `recommendations`, `recommendation_reads`, `recommendation_evaluations` | dicas enviadas; marcação de leitura; avaliação 1–7 em 4 itens |
+| `recommendation_templates(+_constructs)` | modelos de recomendação por construto (semeados em 0004/0008) |
+| `recommendations`, `recommendation_reads`, `recommendation_evaluations` | recomendações enviadas; marcação de leitura; avaliação 1–7 em 4 itens |
 | `study_goals`, `goal_checkins` | metas do aluno e registros de cumprimento (aderência) |
 | `study_sessions` | sessões guiadas, duração e reflexão pós-estudo |
 | `student_challenges` | microexperimentos personalizados por construto |
@@ -57,7 +57,7 @@ web/
 - **Tabelas sem RLS** (`google_tokens`, `course_roster`, `llm_settings`) só são escritas via `admin.ts` (service role, `server-only`) — nunca importar dele em Client Component.
 - **Itens reversos do MSLQ são invertidos (`8 − valor`) na pontuação** (`lib/mslq.ts`). O app Streamlit antigo não invertia — números dos dois sistemas não batem de propósito.
 - **Recomendação é dupla escrita sem transação**: primeiro a linha no banco, depois o material no Classroom (best-effort). Falha no Classroom mantém a recomendação e devolve aviso.
-- **Dica automática tem cooldown de 7 dias** por aluno/construto para não spammar o Classroom; a dica solicitada pelo aluno tem cooldown próprio de 3 dias.
+- **A recomendação automática tem cooldown de 7 dias** por aluno/construto para não spammar o Classroom; a recomendação solicitada pelo aluno tem cooldown próprio de 3 dias.
 - **Lembretes da agenda** são preparados diariamente por `/api/cron/student-reminders`; `dedupe_key` impede duplicação. O estudante só lê e marca como visto, enquanto a service role é a única que cria as linhas.
 - **Turma ativa**: cookie de override (`active_course_id` / `active_student_course_id`) apontando para curso próprio; senão a matrícula/sync mais recente. Ver `lib/professorData.ts` e `lib/studentData.ts`.
 - **Dashboard Classroom do aluno**: `studentClassroomData.ts` revalida a matrícula, resolve somente o `google_user_id` daquele perfil e pede à API apenas as entregas desse usuário. O token do professor permanece em `google_tokens`; nenhum token, roster ou dado de colega é enviado ao navegador.

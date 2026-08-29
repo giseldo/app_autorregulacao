@@ -48,7 +48,7 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
                            20260825195535_harden_student_learning_permissions.sql
 ```
 
-> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma dica agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta; a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria; e `20260825185328_secure_user_llm_api_keys.sql` move as chaves pessoais para o Supabase Vault e restringe seu acesso à camada server-side.
+> A migration `0014_student_tip_request.sql` é obrigatória para o botão "Pedir uma recomendação agora" do aluno: sem ela, a policy de INSERT bloqueia a gravação e o botão devolve erro. A `0015_user_llm_settings.sql` habilita a configuração pessoal de chatbot por conta; a `0016_llm_compat_base_url.sql`, o provedor "OpenAI compatível" com Base URL própria; e `20260825185328_secure_user_llm_api_keys.sql` move as chaves pessoais para o Supabase Vault e restringe seu acesso à camada server-side.
 
 > A migration `20260825193841_student_learning_journey.sql` adiciona agenda das metas, sessões guiadas, desafios, revisões semanais e lembretes. Ela também inclui grants explícitos para o Data API e RLS por estudante.
 
@@ -58,7 +58,7 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 
 1. Importar o repositório apontando **Root Directory = `web`**.
 2. Configurar as env vars acima no projeto (a `CRON_SECRET` gera o header do cron).
-3. Os crons vêm de `web/vercel.json`: dica automática semanal em `/api/cron/auto-tip` e lembretes diários em `/api/cron/student-reminders`.
+3. Os crons vêm de `web/vercel.json`: recomendação automática semanal em `/api/cron/auto-tip` e lembretes diários em `/api/cron/student-reminders`.
 4. CI (GitHub Actions) roda lint → test → build em todo push/PR para `main`.
 
 ## Rotina pós-deploy
@@ -66,14 +66,14 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 - Professor faz login com Google e sincroniza a turma (**Turma**); autorizar os escopos do Classroom quando pedidos. Quem logou antes de um novo escopo existir precisa sair e entrar de novo.
 - Definir o limite da turma e abrir as rodadas pré/pós.
 - Salvar provedor/modelo/chave do chatbot em **Configurações**.
-- Confirmar que `CRON_SECRET` está configurado para a dica semanal e os lembretes diários.
+- Confirmar que `CRON_SECRET` está configurado para a recomendação semanal e os lembretes diários.
 
 ## Solução de problemas rápidos
 
 | Sintoma | Causa provável |
 | --- | --- |
 | Aluno preso na tela do TCLE mesmo após aceitar | Migration `0012` não aplicada; se aplicada, ver console do servidor — a tela agora mostra o erro real |
-| Botão "Pedir uma dica" devolve erro | Aplicar `0014_student_tip_request.sql` |
+| Botão "Pedir uma recomendação" devolve erro | Aplicar `0014_student_tip_request.sql` |
 | Erro 400 ao abrir perfil de aluno importado | Já tratado (`decodeURIComponent`) — se reaparecer, verificar link gerado com `email:` encodado |
-| Cron não envia dicas | `CRON_SECRET` ausente na Vercel, professor sem refresh token válido (refazer login), ou todos em cooldown |
+| Cron não envia recomendações | `CRON_SECRET` ausente na Vercel, professor sem refresh token válido (refazer login), ou todos em cooldown |
 | Chatbot responde "indisponível" | Nenhuma chave salva em Configurações e `GROQ_API_KEY` vazia |

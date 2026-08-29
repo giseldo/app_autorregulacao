@@ -9,7 +9,7 @@ export function AutoTipRunButton() {
   return (
     <form action={formAction}>
       <button type="submit" className="btn btn-primary" disabled={pending}>
-        {pending ? "Analisando turma…" : "🤖 Rodar dica automática agora"}
+        {pending ? "Analisando turma…" : "🤖 Rodar recomendação automática agora"}
       </button>
       {state?.error && (
         <div className="alert alert-danger mt-3">

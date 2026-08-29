@@ -38,7 +38,7 @@ export default async function MetasPage() {
         <h2>Minhas Metas 🎯</h2>
         <p>
           Transforme uma recomendação em um combinado concreto e registre como foi. É o que separa &quot;li a
-          dica&quot; de &quot;mudei alguma coisa&quot;.
+          recomendação&quot; de &quot;mudei alguma coisa&quot;.
         </p>
       </div>
 

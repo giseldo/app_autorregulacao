@@ -42,10 +42,10 @@ export function chooseStudentNextAction(signals: StudentJourneySignals): Student
   if (signals.unreadRecommendations > 0) {
     return {
       icon: "💡",
-      title: "Você recebeu uma nova dica",
+      title: "Você recebeu uma nova recomendação",
       description: "Leia a orientação e transforme-a em meta ou desafio para testá-la na prática.",
       href: "/aluno/sugestoes",
-      cta: "Ver dica",
+      cta: "Ver recomendação",
       tone: "primary",
     };
   }

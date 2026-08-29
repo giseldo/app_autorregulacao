@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveCourse, ACTIVE_COURSE_COOKIE } from "@/lib/professorData";
 import { runAutoTipForCourse } from "@/lib/autoTip";
 import { getOpenRoundForCourse, getRoundsOverview } from "@/lib/rounds";
+import { formatRecommendationText } from "@/lib/recommendationText";
 import {
   getTeacherAccessToken,
   listCourses,
@@ -318,7 +319,7 @@ export async function sendRecommendation(_prev: ActionState, formData: FormData)
   const rawTarget = (formData.get("student_id") as string) || ""; // "" = turma toda
   const constructo = (formData.get("constructo") as string) || null;
   const title = ((formData.get("title") as string) || "").trim();
-  const content = ((formData.get("content") as string) || "").trim();
+  const content = formatRecommendationText(((formData.get("content") as string) || "").trim());
 
   if (!courseId || !title || !content) {
     return { error: "Preencha destinatário, título e conteúdo." };
@@ -400,10 +401,10 @@ export async function sendRecommendation(_prev: ActionState, formData: FormData)
   return { success: "Recomendação enviada e publicada no Google Classroom!" };
 }
 
-// Conteúdo fixo só para validar o mecanismo de "dica automática" do chatbot
+// Conteúdo fixo só para validar o mecanismo de "recomendação automática" do chatbot
 // (recommendations.auto = true) antes de existir um agendamento de verdade —
 // ver lib/groq.ts / components/Chatbot.tsx.
-const AUTO_TIP_TITLE = "Dica automática do NeoAVA-ARA (teste)";
+const AUTO_TIP_TITLE = "Recomendação automática do NeoAVA-ARA (teste)";
 const AUTO_TIP_CONTENT =
   "Experimente a técnica Pomodoro: estude por 25 minutos com foco total e faça uma pausa de 5 minutos. " +
   "Repetir esse ciclo ajuda a manter a concentração e reduzir a procrastinação. 🍅";
@@ -413,7 +414,7 @@ export async function sendAutoTip(_prev: ActionState, _formData: FormData): Prom
   const supabase = await createClient();
 
   const course = await getActiveCourse(profile.id);
-  if (!course) return { error: "Sincronize uma turma antes de testar a dica automática." };
+  if (!course) return { error: "Sincronize uma turma antes de testar a recomendação automática." };
 
   const { data: rec, error: insertError } = await supabase
     .from("recommendations")
@@ -431,7 +432,7 @@ export async function sendAutoTip(_prev: ActionState, _formData: FormData): Prom
     .single();
 
   if (insertError || !rec) {
-    return { error: insertError?.message ?? "Falha ao salvar a dica automática." };
+    return { error: insertError?.message ?? "Falha ao salvar a recomendação automática." };
   }
 
   try {
@@ -447,21 +448,21 @@ export async function sendAutoTip(_prev: ActionState, _formData: FormData): Prom
   } catch (e) {
     return {
       success:
-        "Dica automática (teste) salva no app, mas não foi possível publicar no Google Classroom: " +
+        "Recomendação automática (teste) salva no app, mas não foi possível publicar no Google Classroom: " +
         (e instanceof Error ? e.message : "erro desconhecido"),
     };
   }
 
-  return { success: "Dica automática (teste) enviada para toda a turma e publicada no Google Classroom!" };
+  return { success: "Recomendação automática (teste) enviada para toda a turma e publicada no Google Classroom!" };
 }
 
-/** Dispara a dica automática real (por construto, um por aluno) para a turma
+/** Dispara a recomendação automática real (por construto, uma por aluno) para a turma
  * ativa do professor, agora — a mesma lógica que o cron semanal roda pra
  * todas as turmas (ver app/api/cron/auto-tip/route.ts e lib/autoTip.ts). */
 export async function runAutoTipNow(_prev: ActionState, _formData: FormData): Promise<ActionState> {
   const { profile } = await requireProfile("professor");
   const course = await getActiveCourse(profile.id);
-  if (!course) return { error: "Sincronize uma turma antes de rodar a dica automática." };
+  if (!course) return { error: "Sincronize uma turma antes de rodar a recomendação automática." };
 
   const result = await runAutoTipForCourse(course.id);
 
@@ -469,7 +470,7 @@ export async function runAutoTipNow(_prev: ActionState, _formData: FormData): Pr
     return { error: result.errors.join(" | ") };
   }
 
-  const parts = [`${result.sent.length} aluno(s) receberam dica automática`, `${result.skipped} sem necessidade/pausa`];
+  const parts = [`${result.sent.length} aluno(s) receberam recomendação automática`, `${result.skipped} sem necessidade/pausa`];
   if (result.errors.length > 0) parts.push(`avisos: ${result.errors.join(" | ")}`);
   return { success: parts.join(" · ") + "." };
 }

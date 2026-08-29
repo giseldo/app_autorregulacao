@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { sendRecommendation, type ActionState } from "@/app/actions/professor";
+import { formatRecommendationText } from "@/lib/recommendationText";
 import type { RecommendationTemplate } from "@/lib/supabase/types";
 
 export interface StudentOption {
@@ -37,8 +38,8 @@ export function SendRecommendationForm({
 
   function applyTemplate(t: RecommendationTemplate) {
     setTemplateId(t.id);
-    setTitle(`Dica: ${t.constructo_grupo}`);
-    setContent(t.texto);
+    setTitle(`Recomendação: ${t.constructo_grupo}`);
+    setContent(formatRecommendationText(t.texto));
     setConstructo(t.constructo_grupo);
   }
 
@@ -115,7 +116,9 @@ export function SendRecommendationForm({
                   <div className="rec-title" style={{ fontSize: 13 }}>
                     {t.constructo_grupo}
                   </div>
-                  <div className="rec-content text-xs">{t.texto.slice(0, 110)}…</div>
+                  <div className="rec-content text-xs recommendation-preview">
+                    {formatRecommendationText(t.texto).slice(0, 110)}…
+                  </div>
                 </div>
               ))}
               <p className="text-xs text-muted mt-3">Clique em um modelo para preencher a mensagem automaticamente.</p>
@@ -137,7 +140,7 @@ export function SendRecommendationForm({
                   className="form-control"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex: Dica para gerenciar melhor o tempo"
+                  placeholder="Ex: Recomendação para gerenciar melhor o tempo"
                 />
               </div>
               <div className="form-group">

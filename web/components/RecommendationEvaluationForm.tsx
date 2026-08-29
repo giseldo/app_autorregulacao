@@ -8,7 +8,7 @@ const SCALE = [1, 2, 3, 4, 5, 6, 7];
 const QUESTIONS = [
   { key: "clareza", label: "A recomendação foi clara?" },
   { key: "satisfacao", label: "Sua satisfação geral com a recomendação" },
-  { key: "recomendaria", label: "Você recomendaria essa dica a um colega?" },
+  { key: "recomendaria", label: "Você indicaria esta recomendação a um colega?" },
   { key: "resolveu_problema", label: "Ela ajudou a resolver a dificuldade?" },
 ] as const;
 

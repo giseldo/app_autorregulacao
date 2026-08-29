@@ -24,7 +24,7 @@ export default async function ConfiguracoesPage() {
     <>
       <div className="page-header">
         <h2>Configurações ⚙️</h2>
-        <p>Perfil, chatbot de apoio e dicas automáticas.</p>
+        <p>Perfil, chatbot de apoio e recomendações automáticas.</p>
       </div>
 
       <div className="card mb-4">
@@ -85,7 +85,7 @@ export default async function ConfiguracoesPage() {
 
       <div className="card mb-4">
         <div className="card-header">
-          <h3>Dicas automáticas 🤖</h3>
+          <h3>Recomendações automáticas 🤖</h3>
         </div>
         <div className="card-body">
           <p className="text-sm mb-3">
@@ -93,14 +93,14 @@ export default async function ConfiguracoesPage() {
             recente de cada aluno de cada turma, acha o construto mais abaixo do limite configurado e envia o
             template de recomendação correspondente — gravado em <code>recommendations</code> com{" "}
             <code>auto = true</code> e publicado no Classroom, igual a uma recomendação manual. Um aluno não recebe
-            duas dicas automáticas para o mesmo construto em menos de 7 dias, mesmo que o cron rode de novo antes
+            duas recomendações automáticas para o mesmo construto em menos de 7 dias, mesmo que o cron rode de novo antes
             disso.
           </p>
           {course ? (
             <>
               <p className="text-xs text-muted mb-3">
                 Roda para a turma ativa <strong>{course.name}</strong> — um aluno por construto abaixo do limite,
-                sem repetir quem já recebeu dica do mesmo construto nos últimos 7 dias.
+                sem repetir quem já recebeu recomendação do mesmo construto nos últimos 7 dias.
               </p>
               <AutoTipRunButton />
             </>

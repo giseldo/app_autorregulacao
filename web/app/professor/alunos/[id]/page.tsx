@@ -11,6 +11,7 @@ import { getActiveCourse } from "@/lib/professorData";
 import { constructDef } from "@/lib/mslq";
 import { PrePosComparison } from "@/components/PrePosComparison";
 import type { MslqApplication, Recommendation } from "@/lib/supabase/types";
+import { formatRecommendationText } from "@/lib/recommendationText";
 
 const PALETTE = [
   "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
@@ -271,7 +272,9 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
                 <span className="rec-date">{fmtDateFull(r.created_at)}</span>
               </div>
               <div className="rec-title" style={{ fontSize: 14 }}>{r.title}</div>
-              <div className="rec-content">{r.content}</div>
+              <div className="rec-content">
+                <div className="recommendation-text">{formatRecommendationText(r.content)}</div>
+              </div>
             </div>
           ))}
         </div>

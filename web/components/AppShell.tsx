@@ -41,9 +41,7 @@ export function AppShell({
           <div className="sidebar-logo">NeoAVA-ARA</div>
           <div className="sidebar-role">{isTeacher ? "Professor(a)" : "Aluno(a)"}</div>
           {courseSwitcher ? (
-            <div className="sidebar-course">
-              🏫 {courseSwitcher}
-            </div>
+            <div className="sidebar-course-switcher">{courseSwitcher}</div>
           ) : (
             courseName && <div className="sidebar-course">🏫 {courseName}</div>
           )}

@@ -225,7 +225,7 @@ export async function listAnnouncements(accessToken: string, courseId: string): 
 
 /**
  * Cria um courseWorkMaterial (o mesmo mecanismo que o Streamlit usava para
- * "enviar dica"). `studentEmails` vazio = para toda a turma; a Classroom API
+ * "enviar recomendação"). `studentEmails` vazio = para toda a turma; a Classroom API
  * aceita e-mail como identificador de aluno em individualStudentsOptions.
  */
 export async function createCourseWorkMaterial(

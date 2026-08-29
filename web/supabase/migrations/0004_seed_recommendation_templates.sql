@@ -2,7 +2,7 @@
 -- e o mapeamento explícito construto → template, usado para sugerir
 -- automaticamente um template quando um construto do MSLQ pontua baixo.
 -- "Pensamento Crítico" não tem template dedicado — mesma lacuna que já
--- existia no app Streamlit (só 9 dicas cobrindo 12 dos 13 construtos).
+-- existia no app Streamlit (só 9 recomendações cobrindo 12 dos 13 construtos).
 
 insert into public.recommendation_templates (id, tipo, titulo, constructo_grupo, texto) values
 (1, 'Escalas de Motivação', 'Motivação', 'Interesse (Orientação a metas intrínsecas, Orientação a metas extrínsecas, Valorização da atividade e Controle do aprendizado)', 'Leia rapidamente a lista com os conteúdos do seu material didático ou o programa da disciplina. / Faça uma lista dos três tópicos que mais te interessam e dos três tópicos que menos te interessam. / Preste atenção a esses tópicos em particular. / O que nos três tópicos mais interessantes faz com que você goste tanto deles? / O que faz os três outros tópicos desinteressantes? / Você encontra alguma característica dos três tópicos mais interessantes nos tópicos menos interessantes? / Se você conseguir identificar o quê, nos três tópicos mais interessantes, faz com que você goste deles, talvez você seja capaz de aplicar o que encontrou aos três menos interessantes. / E talvez você descubra que os tópicos desinteressantes não são tão desinteressantes assim!'),

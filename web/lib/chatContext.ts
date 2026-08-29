@@ -115,7 +115,7 @@ export async function buildStudentContext(studentId: string): Promise<string> {
 
   const sugestoes = (recs ?? []).map((r) =>
     `- "${r.title}"${r.constructo ? ` (construto: ${r.constructo})` : ""} em ${fmtDate(r.created_at)}${
-      avaliados.has(r.id) ? "" : " — ele ainda NÃO avaliou esta dica; lembrar com leveza ajuda a pesquisa."
+      avaliados.has(r.id) ? "" : " — ele ainda NÃO avaliou esta recomendação; lembrar com leveza ajuda a pesquisa."
     }`
   );
 

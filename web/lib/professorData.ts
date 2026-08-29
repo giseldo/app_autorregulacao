@@ -121,7 +121,7 @@ export interface RecommendationsSummary {
 }
 
 /** Personalizada = direcionada a um aluno específico (student_id preenchido);
- * controle = broadcast pra turma toda (manual ou dica automática), sem alvo. */
+ * controle = broadcast para a turma toda (manual ou recomendação automática), sem alvo. */
 export async function getRecommendationsSummary(courseId: string): Promise<RecommendationsSummary> {
   const supabase = await createClient();
   const { data } = await supabase.from("recommendations").select("student_id, constructo").eq("course_id", courseId);
@@ -567,7 +567,7 @@ function fmtDateBR(iso: string) {
 }
 
 export interface ConstructEvaluation {
-  /** Construto alvo das recomendações avaliadas. Cada modelo de dica
+  /** Construto alvo das recomendações avaliadas. Cada modelo de recomendação
    * (recommendation_templates) cobre um conjunto de construtos, e a linha em
    * recommendations só guarda o construto — então é por ele que se agrupa. */
   constructo: string;
@@ -581,7 +581,7 @@ export interface ConstructEvaluation {
 }
 
 /** Qual tipo de recomendação funciona melhor? Agrupa as avaliações da turma
- * pelo construto alvo da dica — o substituto disponível para "por template",
+ * pelo construto alvo da recomendação — o substituto disponível para "por template",
  * já que a linha de recomendação não registra qual modelo originou o texto.
  * Com poucas avaliações por grupo, leia como indicativo descritivo. */
 export async function getEvaluationByConstruct(courseId: string): Promise<ConstructEvaluation[]> {
@@ -752,7 +752,7 @@ export interface AutoVsManualComparison {
 }
 
 /**
- * Dica automática × recomendação escrita pelo professor: quantas foram
+ * Recomendação automática × recomendação escrita pelo professor: quantas foram
  * enviadas, quantas foram lidas, quantas foram avaliadas e com que nota — a
  * pergunta de pesquisa que o campo recommendations.auto já permitia responder,
  * mas que nenhuma tela mostrava.

@@ -4,6 +4,7 @@ import { RecommendationEvaluationForm } from "@/components/RecommendationEvaluat
 import { RequestTipButton } from "@/components/RequestTipButton";
 import { listCoursesForStudent } from "@/lib/studentData";
 import { CreateChallengeButton } from "@/components/ChallengeForms";
+import { formatRecommendationText } from "@/lib/recommendationText";
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -78,9 +79,9 @@ export default async function SugestoesPage() {
             <div className="rec-content">
               <div className="rec-content-label">
                 <span aria-hidden="true">✨</span>
-                Sua dica de autorregulação
+                Sua recomendação de autorregulação
               </div>
-              <div className="rec-content-text">{r.content}</div>
+              <div className="rec-content-text">{formatRecommendationText(r.content)}</div>
             </div>
             <div className="flex gap-2 mt-3">
               {r.student_id === null && <span className="text-xs text-muted">📢 Enviado para toda a turma</span>}

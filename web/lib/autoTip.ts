@@ -2,9 +2,10 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { scoreConstructs, ALL_CONSTRUCTS } from "@/lib/mslq";
 import { getTeacherAccessToken, createCourseWorkMaterial, GoogleTokenMissingError } from "@/lib/google/classroom";
+import { formatRecommendationText } from "@/lib/recommendationText";
 import type { Course, MslqAnswer, MslqApplication, MslqQuestion, Profile } from "@/lib/supabase/types";
 
-/** Não reenvia dica automática pro mesmo aluno/construto dentro desse prazo,
+/** Não reenvia recomendação automática para o mesmo aluno/construto dentro desse prazo,
  * mesmo que ele continue abaixo do limite — evita spammar o Classroom toda
  * vez que o cron roda. */
 const COOLDOWN_DAYS = 7;
@@ -12,7 +13,7 @@ const COOLDOWN_DAYS = 7;
 export interface AutoTipResult {
   courseId: string;
   courseName: string;
-  /** aluno recebeu uma dica nova nesta execução */
+  /** aluno recebeu uma recomendação nova nesta execução */
   sent: { studentEmail: string; constructo: string }[];
   /** aluno sem necessidade (score ok), sem aplicação ainda, ou em cooldown */
   skipped: number;
@@ -33,7 +34,7 @@ function lowestConstruct(
   return below.length > 0 ? below[0].c : null;
 }
 
-/** Roda a dica automática para UMA turma: olha a aplicação mais recente de
+/** Roda a recomendação automática para UMA turma: olha a aplicação mais recente de
  * cada aluno matriculado, acha o construto mais baixo (fora do cooldown) e
  * envia o template de recomendação correspondente — em `recommendations`
  * (auto = true) e, se possível, publicado no Classroom. Usa o admin client
@@ -113,6 +114,8 @@ export async function runAutoTipForCourse(courseId: string): Promise<AutoTipResu
       continue;
     }
 
+    const recommendationContent = formatRecommendationText(template.texto);
+
     const { data: rec, error: insertError } = await admin
       .from("recommendations")
       .insert({
@@ -122,7 +125,7 @@ export async function runAutoTipForCourse(courseId: string): Promise<AutoTipResu
         course_id: course.id,
         constructo: target.constructo,
         title: template.titulo,
-        content: template.texto,
+        content: recommendationContent,
         auto: true,
       })
       .select("id")
@@ -138,7 +141,7 @@ export async function runAutoTipForCourse(courseId: string): Promise<AutoTipResu
         if (!accessToken) accessToken = await getTeacherAccessToken(course.teacher_id);
         const material = await createCourseWorkMaterial(accessToken, course.google_course_id, {
           title: template.titulo,
-          description: template.texto,
+          description: recommendationContent,
           studentEmails: [student.email],
         });
         await admin.from("recommendations").update({ classroom_courseworkmaterial_id: material.id }).eq("id", rec.id);
@@ -157,7 +160,7 @@ export async function runAutoTipForCourse(courseId: string): Promise<AutoTipResu
   return result;
 }
 
-/** Roda a dica automática para todas as turmas de todos os professores —
+/** Roda a recomendação automática para todas as turmas de todos os professores —
  * ponto de entrada do cron semanal (ver app/api/cron/auto-tip/route.ts). */
 export async function runAutoTipsForAllCourses(): Promise<AutoTipResult[]> {
   const admin = createAdminClient();

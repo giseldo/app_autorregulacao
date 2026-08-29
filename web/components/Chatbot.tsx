@@ -30,7 +30,7 @@ function firstNameOf(name: string) {
 
 function greetingFor(role: "aluno" | "professor", profileName: string) {
   if (role === "aluno") {
-    return `Oi, ${firstNameOf(profileName)}! Eu sou a Neo. Posso conversar com você e ajudar com dicas de estudo, organização e motivação. Como posso ajudar hoje?`;
+    return `Oi, ${firstNameOf(profileName)}! Eu sou a Neo. Posso conversar com você e ajudar com recomendações de estudo, organização e motivação. Como posso ajudar hoje?`;
   }
 
   return (
@@ -99,14 +99,14 @@ export function Chatbot({
         ...current,
         {
           role: "assistant",
-          content: `💡 Dica da Neo: ${tip}\n\nSe quiser, posso adaptar essa ideia à matéria que você vai estudar.`,
+          content: `💡 Recomendação da Neo: ${tip}\n\nSe quiser, posso adaptar essa ideia à matéria que você vai estudar.`,
         },
       ]);
       setShowNudge(true);
       try {
         window.localStorage.setItem(storageKey, String(Date.now()));
       } catch {
-        // Sem persistência, a dica desta sessão ainda é exibida normalmente.
+        // Sem persistência, a recomendação desta sessão ainda é exibida normalmente.
       }
     }, 2500);
 
@@ -154,7 +154,7 @@ export function Chatbot({
     <>
       {showNudge && !open && (
         <button type="button" className="neo-chat-nudge" onClick={openChat}>
-          Separei uma dica rápida para você ✨
+          Separei uma recomendação rápida para você ✨
         </button>
       )}
 
@@ -233,10 +233,10 @@ export function Chatbot({
             <div className="neo-chat-quick-actions">
               <button
                 type="button"
-                onClick={() => void send("Neo, me dê uma dica rápida e prática de estudo para hoje.")}
+                onClick={() => void send("Neo, me dê uma recomendação rápida e prática de estudo para hoje.")}
                 disabled={loading}
               >
-                ✨ Quero uma dica
+                ✨ Quero uma recomendação
               </button>
             </div>
           )}

@@ -38,7 +38,7 @@ export default async function ChallengesPage() {
       {active.length === 0 ? (
         <div className="empty-state mb-4">
           <div className="icon">🧪</div>
-          <p>Nenhum desafio ativo. Você também pode transformar uma dica recebida em desafio.</p>
+          <p>Nenhum desafio ativo. Você também pode transformar uma recomendação recebida em desafio.</p>
         </div>
       ) : (
         <div className="challenge-grid mb-4">

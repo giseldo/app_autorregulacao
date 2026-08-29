@@ -380,7 +380,7 @@ export default async function DashboardConsolidadoPage() {
 
       <div className="card mb-4">
         <div className="card-header">
-          <h3>Dica automática × recomendação do professor</h3>
+          <h3>Recomendação automática × recomendação do professor</h3>
           <span className="text-xs text-muted">
             {autoVsManual.auto.enviadas + autoVsManual.manual.enviadas} recomendação(ões) enviada(s)
           </span>
@@ -546,7 +546,7 @@ export default async function DashboardConsolidadoPage() {
       <div className="card mb-4">
         <div className="card-header">
           <h3>Eficácia por tipo de recomendação</h3>
-          <span className="text-xs text-muted">avaliações agrupadas pelo construto alvo da dica</span>
+          <span className="text-xs text-muted">avaliações agrupadas pelo construto alvo da recomendação</span>
         </div>
         <div className="card-body">
           {porConstruto.length === 0 ? (
@@ -594,7 +594,7 @@ export default async function DashboardConsolidadoPage() {
                 </table>
               </div>
               <p className="text-xs text-muted mt-3">
-                A recomendação não registra qual modelo de dica originou o texto, então o agrupamento usa o
+                A recomendação não registra qual modelo de recomendação originou o texto, então o agrupamento usa o
                 construto alvo — na prática, cada modelo cobre um conjunto de construtos. Com poucas avaliações por
                 grupo, os números são indicativos: servem para apontar quais temas ressoam mais com a turma, não
                 para ranquear modelos estatisticamente.

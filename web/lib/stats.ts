@@ -267,7 +267,7 @@ export interface WelchTTestResult {
 }
 
 /** Teste t de Welch (duas amostras independentes, sem supor variâncias iguais)
- * — aqui: comparar a avaliação das dicas automáticas com a das recomendações
+ * — aqui: comparar a avaliação das recomendações automáticas com a das recomendações
  * escritas pelo professor, que são grupos diferentes e de tamanhos diferentes.
  * null quando algum grupo tem menos de 2 observações ou as duas variâncias são
  * zero (nada a testar). */

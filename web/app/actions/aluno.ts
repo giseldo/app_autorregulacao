@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVE_STUDENT_COURSE_COOKIE, getActiveCourseForStudent } from "@/lib/studentData";
 import { ALL_CONSTRUCTS, scoreConstructs } from "@/lib/mslq";
+import { formatRecommendationText } from "@/lib/recommendationText";
 
 /** Troca a turma ativa do aluno (mesmo mecanismo de switchActiveCourse do
  * professor). Só aceita turma em que ele esteja de fato matriculado. */
@@ -35,25 +36,25 @@ export async function switchActiveStudentCourse(formData: FormData): Promise<voi
 
 export type TipRequestState = { error?: string; success?: string } | undefined;
 
-/** Janela em que a mesma dica não é repetida, mesmo se o aluno clicar de novo —
+/** Janela em que a mesma recomendação não é repetida, mesmo se o aluno clicar de novo —
  * o objetivo é puxar uma orientação nova, não encher a caixa. */
 const COOLDOWN_DIAS = 3;
 
-/** Recomendação sob demanda: o aluno pede e a dica mira o construto mais
+/** Recomendação sob demanda: o aluno pede e a recomendação mira o construto mais
  * abaixo do limite na aplicação mais recente dele (mesmo critério de escolha
- * da dica automática do cron). Grava direto em recommendations com auto = true
+ * da recomendação automática do cron). Grava direto em recommendations com auto = true
  * — a RLS (migration 0014) garante que só vale linha para ele mesmo, na turma
  * em que está matriculado.
  *
  * Diferente do fluxo do professor, aqui NÃO há publicação no Classroom: o
- * aluno não pode postar como professor, e a dica aparece na hora no app. */
+ * aluno não pode postar como professor, e a recomendação aparece na hora no app. */
 export async function requestTip(): Promise<TipRequestState> {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
   const course = await getActiveCourseForStudent(profile.id);
   if (!course) {
-    return { error: "Você precisa estar matriculado em uma turma para pedir uma dica." };
+    return { error: "Você precisa estar matriculado em uma turma para pedir uma recomendação." };
   }
 
   const [{ data: application }, { data: questions }] = await Promise.all([
@@ -69,7 +70,7 @@ export async function requestTip(): Promise<TipRequestState> {
 
   if (!application) {
     return {
-      error: "Responda o questionário primeiro — a dica é escolhida a partir do seu perfil mais recente.",
+      error: "Responda o questionário primeiro — a recomendação é escolhida a partir do seu perfil mais recente.",
     };
   }
 
@@ -88,7 +89,7 @@ export async function requestTip(): Promise<TipRequestState> {
   if (!alvo) {
     return {
       success:
-        "Seu perfil está dentro do esperado em todos os construtos — nenhuma dica necessária agora. Que bom! 🎉",
+        "Seu perfil está dentro do esperado em todos os construtos — nenhuma recomendação é necessária agora. Que bom! 🎉",
     };
   }
 
@@ -103,7 +104,7 @@ export async function requestTip(): Promise<TipRequestState> {
     .gte("created_at", cutoff);
   if ((recentes ?? []).some((r) => r.constructo === alvo.c.constructo)) {
     return {
-      success: `Você já recebeu uma dica sobre ${alvo.c.label} nos últimos ${COOLDOWN_DIAS} dias. Dê uma chance a ela — e transforme em meta!`,
+      success: `Você já recebeu uma recomendação sobre ${alvo.c.label} nos últimos ${COOLDOWN_DIAS} dias. Dê uma chance a ela — e transforme em meta!`,
     };
   }
 
@@ -117,7 +118,7 @@ export async function requestTip(): Promise<TipRequestState> {
     ? (await supabase.from("recommendation_templates").select("*").eq("id", tc.template_id).maybeSingle()).data
     : null;
   if (!template) {
-    return { error: "Nenhum modelo de dica configurado para esse tema ainda. Avise seu professor." };
+    return { error: "Nenhum modelo de recomendação configurado para esse tema ainda. Avise seu professor." };
   }
 
   const { error: insertError } = await supabase.from("recommendations").insert({
@@ -127,14 +128,14 @@ export async function requestTip(): Promise<TipRequestState> {
     course_id: course.id,
     constructo: alvo.c.constructo,
     title: template.titulo,
-    content: template.texto,
+    content: formatRecommendationText(template.texto),
     auto: true,
   });
 
   if (insertError) {
-    return { error: "Não foi possível registrar a sua dica agora. Tente novamente." };
+    return { error: "Não foi possível registrar a sua recomendação agora. Tente novamente." };
   }
 
   revalidatePath("/aluno/sugestoes");
-  return { success: `Pronto! Uma dica sobre ${alvo.c.label} acabou de chegar na sua caixa abaixo. 💌` };
+  return { success: `Pronto! Uma recomendação sobre ${alvo.c.label} acabou de chegar na sua caixa abaixo. 💌` };
 }

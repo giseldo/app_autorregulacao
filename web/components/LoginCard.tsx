@@ -12,7 +12,7 @@ const ROLE_COPY: Record<Role, { title: string; items: string[] }> = {
     items: [
       "Responder o questionário de autorregulação",
       "Ver seu perfil em 6 construtos e a evolução no tempo",
-      "Receber e avaliar as dicas do professor",
+      "Receber e avaliar as recomendações do professor",
     ],
   },
   professor: {
