@@ -75,7 +75,7 @@ export function SendRecommendationForm({
               {!target && (
                 <div className="alert alert-info">
                   <span>📢</span>
-                  <div>Esta sugestão será publicada para toda a turma no Google Classroom.</div>
+                  <div>Esta recomendação será publicada para toda a turma no Google Classroom.</div>
                 </div>
               )}
 
@@ -92,7 +92,7 @@ export function SendRecommendationForm({
                         ? selectedStudent.lowConstructs.length > 0
                           ? `Baixos: ${selectedStudent.lowConstructs.join(", ")}`
                           : "Todos os construtos satisfatórios."
-                        : "⏳ Ainda não logou no app — sem dados do questionário, mas a sugestão é publicada no Classroom normalmente."}
+                        : "⏳ Ainda não logou no app — sem dados do questionário, mas a recomendação é publicada no Classroom normalmente."}
                     </span>
                   </div>
                 </div>
@@ -149,7 +149,7 @@ export function SendRecommendationForm({
                   style={{ minHeight: 180 }}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Escreva aqui sua sugestão personalizada…"
+                  placeholder="Escreva aqui sua recomendação personalizada…"
                 />
               </div>
 
@@ -167,7 +167,7 @@ export function SendRecommendationForm({
               )}
 
               <button type="submit" className="btn btn-success" disabled={pending || !title.trim() || !content.trim()}>
-                {pending ? "Enviando…" : "✉️ Enviar sugestão"}
+                {pending ? "Enviando…" : "✉️ Enviar recomendação"}
               </button>
             </div>
           </div>

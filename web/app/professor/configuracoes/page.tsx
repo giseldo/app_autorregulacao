@@ -44,7 +44,7 @@ export default async function ConfiguracoesPage() {
         <div className="card-body">
           <p className="text-sm mb-3">
             Configure um provedor/modelo/chave <strong>para você</strong>: passa a valer para o seu chat 💬 e para
-            as sugestões de meta geradas com IA nas suas contas, sem mexer nos outros usuários. Se você não
+            as recomendações de meta geradas com IA nas suas contas, sem mexer nos outros usuários. Se você não
             configurar nada (ou remover), vale o padrão do app abaixo.
           </p>
           {minha.temPessoal && (
@@ -92,7 +92,7 @@ export default async function ConfiguracoesPage() {
             Toda segunda-feira às 8h (cron da Vercel, ver <code>vercel.json</code>) o app olha a aplicação mais
             recente de cada aluno de cada turma, acha o construto mais abaixo do limite configurado e envia o
             template de recomendação correspondente — gravado em <code>recommendations</code> com{" "}
-            <code>auto = true</code> e publicado no Classroom, igual a uma sugestão manual. Um aluno não recebe
+            <code>auto = true</code> e publicado no Classroom, igual a uma recomendação manual. Um aluno não recebe
             duas dicas automáticas para o mesmo construto em menos de 7 dias, mesmo que o cron rode de novo antes
             disso.
           </p>

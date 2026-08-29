@@ -117,7 +117,7 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
           href={`/professor/enviar-sugestao?student_id=${student.id ?? `email:${student.email}`}`}
           className="btn btn-primary"
         >
-          ✉️ Enviar sugestão
+          ✉️ Enviar recomendação
         </Link>
       </div>
 
@@ -189,7 +189,7 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
                   {metas.length === 0 ? (
                     <p className="text-sm text-muted">
                       Este aluno ainda não definiu metas. Ele cria as próprias metas em{" "}
-                      <strong>Minhas Metas</strong>, a partir de uma sugestão recebida ou por conta própria — os
+                      <strong>Minhas Metas</strong>, a partir de uma recomendação recebida ou por conta própria — os
                       check-ins dele são o registro de que a recomendação virou (ou não) ação.
                     </p>
                   ) : (
@@ -260,10 +260,10 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
 
       <div className="card">
         <div className="card-header">
-          <h3>Sugestões enviadas ({(recs ?? []).length})</h3>
+          <h3>Recomendações enviadas ({(recs ?? []).length})</h3>
         </div>
         <div className="card-body">
-          {(!recs || recs.length === 0) && <p className="text-sm text-muted">Nenhuma sugestão enviada ainda.</p>}
+          {(!recs || recs.length === 0) && <p className="text-sm text-muted">Nenhuma recomendação enviada ainda.</p>}
           {(recs ?? []).map((r) => (
             <div key={r.id} className="rec-card">
               <div className="rec-header">

@@ -7,8 +7,8 @@ import { CreateGoalForm } from "@/components/GoalForms";
 type Inicial = { titulo?: string; detalhe?: string; constructo?: string };
 
 /**
- * Painel "Nova meta": botão de sugestão com IA em cima do formulário. A
- * sugestão aceita preenche os campos (remontando o form via key, porque
+ * Painel "Nova meta": botão de recomendação com IA em cima do formulário. A
+ * recomendação aceita preenche os campos (remontando o form via key, porque
  * defaultValue não re-renderiza), e o aluno ajusta/cria — a meta continua
  * sendo decisão dele, a IA só quebra a página em branco.
  */
@@ -58,7 +58,7 @@ export function GoalCreationPanel({
       )}
       {estado && !estado.error && (
         <p className="text-xs text-muted mb-3">
-          Sugestão colocada no formulário abaixo — revise e ajuste como quiser antes de criar.
+          Recomendação colocada no formulário abaixo — revise e ajuste como quiser antes de criar.
         </p>
       )}
 

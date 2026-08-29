@@ -33,7 +33,7 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
     { href: "/aluno/questionario", icon: "📝", label: "Responder Questionário" },
     { href: "/aluno/sessao", icon: "⏱️", label: "Sessão de Estudo" },
     { href: "/aluno/historico", icon: "📈", label: "Meu Histórico" },
-    { href: "/aluno/sugestoes", icon: "💡", label: "Sugestões", badge: unread || undefined },
+    { href: "/aluno/sugestoes", icon: "💡", label: "Recomendações", badge: unread || undefined },
     { href: "/aluno/desafios", icon: "🧪", label: "Meus Desafios" },
     { href: "/aluno/metas", icon: "🎯", label: "Minhas Metas" },
   ];

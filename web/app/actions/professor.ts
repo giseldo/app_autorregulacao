@@ -209,7 +209,7 @@ export async function gradeMissingClassroomSubmissionsZero(
 }
 
 /** Troca a turma "ativa" exibida em todo o painel do professor (dashboard,
- * alunos, enviar-sugestão, etc — todos leem getActiveCourse). Guardado num
+ * alunos, envio de recomendação, etc — todos leem getActiveCourse). Guardado num
  * cookie porque o professor pode ter mais de uma turma sincronizada. */
 export async function switchActiveCourse(formData: FormData): Promise<void> {
   const { profile } = await requireProfile("professor");
@@ -374,7 +374,7 @@ export async function sendRecommendation(_prev: ActionState, formData: FormData)
     .single();
 
   if (insertError || !rec) {
-    return { error: insertError?.message ?? "Falha ao salvar a sugestão." };
+    return { error: insertError?.message ?? "Falha ao salvar a recomendação." };
   }
 
   try {
@@ -389,15 +389,15 @@ export async function sendRecommendation(_prev: ActionState, formData: FormData)
       .update({ classroom_courseworkmaterial_id: material.id })
       .eq("id", rec.id);
   } catch (e) {
-    // a sugestão já está salva no app; só a publicação no Classroom falhou
+    // a recomendação já está salva no app; só a publicação no Classroom falhou
     return {
       success:
-        "Sugestão salva no app, mas não foi possível publicar no Google Classroom: " +
+        "Recomendação salva no app, mas não foi possível publicar no Google Classroom: " +
         (e instanceof Error ? e.message : "erro desconhecido"),
     };
   }
 
-  return { success: "Sugestão enviada e publicada no Google Classroom!" };
+  return { success: "Recomendação enviada e publicada no Google Classroom!" };
 }
 
 // Conteúdo fixo só para validar o mecanismo de "dica automática" do chatbot
@@ -687,10 +687,10 @@ export async function publishEvaluationReminder(
   try {
     const token = await getTeacherAccessToken(profile.id);
     await createCourseWorkMaterial(token, course.google_course_id, {
-      title: "Avalie as sugestões que você recebeu",
+      title: "Avalie as recomendações que você recebeu",
       description:
-        "Você recebeu sugestões de estratégias de estudo no NeoAVA-ARA e ainda não avaliou. " +
-        "São quatro perguntas rápidas, em Sugestões Recebidas, logo abaixo de cada sugestão. " +
+        "Você recebeu recomendações de estratégias de estudo no NeoAVA-ARA e ainda não avaliou. " +
+        "São quatro perguntas rápidas, em Recomendações Recebidas, logo abaixo de cada recomendação. " +
         "Sua resposta é o que mostra ao professor quais recomendações realmente ajudam.",
       studentEmails: [...devendo],
     });

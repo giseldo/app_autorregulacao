@@ -18,7 +18,7 @@ export default async function EnviarSugestaoPage({
     return (
       <>
         <div className="page-header">
-          <h2>Enviar Sugestão ✉️</h2>
+          <h2>Enviar Recomendação ✉️</h2>
         </div>
         <div className="empty-state">
           <div className="icon">🏫</div>
@@ -27,7 +27,7 @@ export default async function EnviarSugestaoPage({
             <Link href="/professor/turma" style={{ color: "var(--primary)" }}>
               Turma
             </Link>{" "}
-            antes de enviar sugestões.
+            antes de enviar recomendações.
           </p>
         </div>
       </>
@@ -41,7 +41,7 @@ export default async function EnviarSugestaoPage({
   ]);
 
   // Aluno que ainda não logou no app (sem profile) também pode receber
-  // sugestão individual: usamos o e-mail do roster do Classroom como alvo
+  // recomendação individual: usamos o e-mail do roster do Classroom como alvo
   // (prefixo "email:") em vez de profiles.id — publica no Classroom por
   // e-mail e fica pendente de reconciliação com o histórico do app até ele
   // logar pela 1ª vez (ver app/auth/callback/route.ts).
@@ -69,9 +69,9 @@ export default async function EnviarSugestaoPage({
   return (
     <>
       <div className="page-header">
-        <h2>Enviar Sugestão ✉️</h2>
+        <h2>Enviar Recomendação ✉️</h2>
         <p>
-          Turma: <strong>{course.name}</strong> — a sugestão é salva no app e publicada no Google Classroom.
+          Turma: <strong>{course.name}</strong> — a recomendação é salva no app e publicada no Google Classroom.
         </p>
       </div>
       {pendingCount > 0 && (
@@ -79,7 +79,7 @@ export default async function EnviarSugestaoPage({
           <span>ℹ️</span>
           <div>
             {pendingCount} aluno(s) da turma ainda não fizeram o primeiro login no app (marcados com ⏳ na lista) —
-            dá pra enviar sugestão individual mesmo assim, publicada no Classroom por e-mail; ela só passa a
+            dá pra enviar recomendação individual mesmo assim, publicada no Classroom por e-mail; ela só passa a
             aparecer no histórico dentro do app depois que o aluno logar pela 1ª vez.
           </div>
         </div>

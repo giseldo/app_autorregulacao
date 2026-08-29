@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 // Liga um usuário que passou a ser aluno aos dados que o professor já tinha
 // criado só por e-mail, antes de existir uma linha em `profiles` para ele:
-// a matrícula (course_roster → enrollments) e as sugestões enviadas
+// a matrícula (course_roster → enrollments) e as recomendações enviadas
 // (recommendations.roster_email). Roda no primeiro login
 // (app/auth/callback/route.ts) e também quando alguém troca o próprio papel
 // para aluno (switchToAluno em app/actions/auth.ts) — nos dois casos é a

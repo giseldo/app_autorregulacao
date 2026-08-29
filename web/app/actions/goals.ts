@@ -179,8 +179,8 @@ function extrairJson(texto: string): Record<string, unknown> | null {
 }
 
 /** Sugere UMA meta de estudo com o LLM configurado pelo professor, usando o
- * mesmo contexto real do chatbot (escores, construtos baixos, sugestões já
- * recebidas). Não grava nada: a sugestão vai para o formulário e o aluno
+ * mesmo contexto real do chatbot (escores, construtos baixos, recomendações já
+ * recebidas). Não grava nada: a recomendação vai para o formulário e o aluno
  * decide — a meta criada continua sendo dele. */
 export async function suggestGoal(): Promise<GoalSuggestion> {
   const { profile } = await requireProfile("aluno");
@@ -230,6 +230,6 @@ export async function suggestGoal(): Promise<GoalSuggestion> {
   } catch (e) {
     if (e instanceof LlmNotConfiguredError) return { error: e.message };
     console.error("[goals] falha ao sugerir meta:", e);
-    return { error: "Não consegui gerar a sugestão agora. Tente novamente em instantes." };
+    return { error: "Não consegui gerar a recomendação agora. Tente novamente em instantes." };
   }
 }

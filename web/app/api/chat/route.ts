@@ -21,7 +21,7 @@ const SYSTEM_PROMPT: Record<"aluno" | "professor", string> = {
     "de forma objetiva.",
 };
 
-// O aluno recebe, junto do system prompt, os próprios escores e as sugestões
+// O aluno recebe, junto do system prompt, os próprios escores e as recomendações
 // já recebidas (lib/chatContext.ts) — é o que faz o chat responder sobre o caso
 // dele em vez de dar conselho genérico. O professor segue com o prompt fixo:
 // os dados da turma dele já estão nos dashboards, e uma consulta de turma a

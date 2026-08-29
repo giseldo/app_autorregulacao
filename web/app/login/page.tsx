@@ -43,7 +43,7 @@ const FEATURES = [
   {
     icon: "✉️",
     title: "Dicas automáticas semanais",
-    text: "Toda semana o sistema identifica o construto mais baixo de cada aluno e envia a dica correspondente, sem repetir a mesma sugestão em 7 dias.",
+    text: "Toda semana o sistema identifica o construto mais baixo de cada aluno e envia a dica correspondente, sem repetir a mesma recomendação em 7 dias.",
   },
   {
     icon: "💬",
@@ -74,7 +74,7 @@ const AUDIENCE = [
     items: [
       "Responder o questionário quantas vezes o professor aplicar",
       "Radar com o perfil atual e gráfico de evolução entre aplicações",
-      "Caixa de sugestões com as dicas recebidas do professor",
+      "Caixa de recomendações com as dicas recebidas do professor",
       "Espaço para avaliar se cada dica ajudou de verdade",
     ],
   },

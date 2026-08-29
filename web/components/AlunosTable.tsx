@@ -138,7 +138,7 @@ export function AlunosTable({ students, limite }: { students: StudentOverview[];
                         }`}
                         className="btn btn-primary btn-sm"
                       >
-                        Sugestão
+                        Recomendação
                       </Link>
                     </div>
                   </td>

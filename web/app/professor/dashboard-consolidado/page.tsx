@@ -205,7 +205,7 @@ export default async function DashboardConsolidadoPage() {
         <div className="stat-card">
           <div className="stat-icon" style={{ background: "#FFFBEB" }}>✉️</div>
           <div className="stat-content">
-            <div className="label">Sugestões enviadas</div>
+            <div className="label">Recomendações enviadas</div>
             <div className="value">{recs.total}</div>
             <div className="delta text-muted">
               {recs.personalizadas} personalizada(s) · {recs.controle} turma toda
@@ -243,7 +243,7 @@ export default async function DashboardConsolidadoPage() {
               <>
                 <p className="text-sm text-muted mb-3">
                   Nenhum aluno avaliou uma recomendação ainda. A avaliação fica disponível para o aluno em{" "}
-                  <strong>Sugestões Recebidas</strong>, logo abaixo de cada recomendação.
+                  <strong>Recomendações Recebidas</strong>, logo abaixo de cada recomendação.
                 </p>
                 <EvaluationReminderButton />
               </>
@@ -552,7 +552,7 @@ export default async function DashboardConsolidadoPage() {
           {porConstruto.length === 0 ? (
             <p className="text-sm text-muted">
               Nenhuma recomendação avaliada nesta turma ainda — a comparação por tipo aparece quando os alunos
-              começarem a avaliar em <strong>Sugestões Recebidas</strong>.
+              começarem a avaliar em <strong>Recomendações Recebidas</strong>.
             </p>
           ) : (
             <>

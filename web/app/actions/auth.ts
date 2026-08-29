@@ -15,7 +15,7 @@ export async function signOut() {
 }
 
 // Troca professor → aluno. Só mexe em profiles.role: as turmas, o roster e as
-// sugestões já enviadas continuam existindo com teacher_id apontando para este
+// recomendações já enviadas continuam existindo com teacher_id apontando para este
 // mesmo usuário, então voltar a ser professor devolve tudo como estava.
 //
 // O caminho inverso (aluno → professor) NÃO passa por aqui: ser professor

@@ -31,7 +31,7 @@ export const TCLE_TEXTO: { titulo: string; paragrafos: string[] } = {
       "responder a qualquer momento e pode pedir a retirada dos seus dados da pesquisa, sem precisar " +
       "justificar e sem prejuízo de qualquer natureza.",
     "O risco previsto é mínimo — o desconforto de refletir sobre as próprias dificuldades de estudo. O " +
-      "benefício esperado é conhecer o seu próprio perfil de autorregulação e receber sugestões " +
+      "benefício esperado é conhecer o seu próprio perfil de autorregulação e receber recomendações " +
       "direcionadas às suas maiores dificuldades.",
     "Em caso de dúvida sobre a pesquisa, procure o professor responsável pela disciplina.",
   ],

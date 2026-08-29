@@ -90,7 +90,7 @@ export type StudyGoal = {
   id: string;
   student_id: string;
   course_id: string | null;
-  /** Recomendação que originou a meta, quando ela nasce de uma sugestão recebida. */
+  /** Recomendação que originou a meta, quando ela nasce de uma recomendação recebida. */
   recommendation_id: string | null;
   constructo: string | null;
   titulo: string;

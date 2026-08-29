@@ -151,7 +151,7 @@ export async function createRecommendedChallenge(
       .select("id, constructo")
       .eq("id", recommendationId)
       .maybeSingle();
-    if (!recommendation) return { error: "Sugestão não encontrada." };
+    if (!recommendation) return { error: "Recomendação não encontrada." };
     constructo = recommendation.constructo;
   }
 

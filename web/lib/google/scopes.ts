@@ -1,6 +1,6 @@
 // Escopos Google OAuth pedidos no login. Alunos só precisam de identidade
 // básica; professores também precisam ler cursos/alunos do Classroom e criar
-// courseWorkMaterials (para o envio de sugestões). Espelha o que o Streamlit
+// courseWorkMaterials (para o envio de recomendações). Espelha o que o Streamlit
 // pedia em 1_Principal.py, reduzido ao que o novo app realmente usa.
 export const STUDENT_SCOPES = "openid email profile";
 

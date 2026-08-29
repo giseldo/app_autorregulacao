@@ -94,9 +94,9 @@ export function CreateGoalForm({
   inicial,
 }: {
   construtos: { constructo: string; label: string; icon: string }[];
-  /** Sugestões recebidas, para a meta poder nascer ligada a uma delas. */
+  /** Recomendações recebidas, para a meta poder nascer ligada a uma delas. */
   recomendacoes: { id: string; title: string; constructo: string | null }[];
-  /** Valores pré-preenchidos (ex.: sugestão da IA). O pai remonta o form via
+  /** Valores pré-preenchidos (ex.: recomendação da IA). O pai remonta o form via
    * `key` quando eles mudam — defaultValue só é lido na primeira renderização. */
   inicial?: { titulo?: string; detalhe?: string; constructo?: string };
 }) {
@@ -145,7 +145,7 @@ export function CreateGoalForm({
           </select>
         </div>
         <div className="form-group">
-          <label htmlFor="recommendation_id">A partir de uma sugestão (opcional)</label>
+          <label htmlFor="recommendation_id">A partir de uma recomendação (opcional)</label>
           <select id="recommendation_id" name="recommendation_id" className="form-control" defaultValue="">
             <option value="">—</option>
             {recomendacoes.map((r) => (

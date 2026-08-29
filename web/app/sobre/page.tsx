@@ -55,7 +55,7 @@ export default function SobrePage() {
                 professor.
               </li>
               <li>
-                <strong>Recomendação direcionada.</strong> O professor envia sugestões focadas
+                <strong>Recomendação direcionada.</strong> O professor envia recomendações focadas
                 nos construtos com menor pontuação. A mesma recomendação chega ao aluno dentro
                 do app e como material no Google Classroom.
               </li>

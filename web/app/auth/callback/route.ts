@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     });
   }
 
-  // Reconcilia matrícula e sugestões enviadas por e-mail antes deste aluno ter
+  // Reconcilia matrícula e recomendações enviadas por e-mail antes deste aluno ter
   // logado (course_roster / recommendations.roster_email).
   if (finalRole === "aluno" && user.email) {
     await reconcileStudentByEmail(user.id, user.email);

@@ -66,7 +66,7 @@ export function RoleSwitcher({ role }: { role: Role }) {
         </p>
       ) : (
         <p className="text-xs text-muted mb-3">
-          Suas turmas sincronizadas, o roster e as sugestões já enviadas continuam salvos, mas as telas de
+          Suas turmas sincronizadas, o roster e as recomendações já enviadas continuam salvas, mas as telas de
           professor deixam de aparecer enquanto você estiver como aluno. Se o seu e-mail estiver no roster de
           alguma turma, você passa a ser matriculado como aluno dela.
         </p>

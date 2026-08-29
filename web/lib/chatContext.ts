@@ -46,7 +46,7 @@ async function resumoMetasAtivas(supabase: SupabaseServer, studentId: string): P
 
 // Monta o bloco de contexto do PRÓPRIO aluno que vai junto do system prompt do
 // chatbot: escores da última aplicação, quais construtos estão abaixo do limite
-// da turma, as últimas sugestões recebidas (e quais ele ainda não avaliou),
+// da turma, as últimas recomendações recebidas (e quais ele ainda não avaliou),
 // além das metas ativas com aderência. Sem isso o chatbot responde como um
 // assistente genérico, sem saber com quem está falando.
 //
@@ -127,7 +127,9 @@ export async function buildStudentContext(studentId: string): Promise<string> {
       ? `Prioridade de apoio (do mais baixo para o menos baixo): ${baixos.join(", ")}.`
       : "Nenhum construto está abaixo do limite da turma no momento.",
     blocoMetas,
-    sugestoes.length ? "Sugestões que ele já recebeu do professor:" : "Ele ainda não recebeu sugestões do professor.",
+    sugestoes.length
+      ? "Recomendações que ele já recebeu do professor:"
+      : "Ele ainda não recebeu recomendações do professor.",
     ...sugestoes,
     "Ao dar conselhos, comece pelos construtos mais baixos e proponha ações concretas para a semana.",
   ].join("\n");

@@ -205,7 +205,7 @@ export default async function DashboardPage() {
           <span>⚠️</span>
           <div>
             <strong>Alunos que precisam de atenção:</strong> {atRisk.map((s) => s.name).join(", ")}.
-            Considere enviar sugestões personalizadas.
+            Considere enviar recomendações personalizadas.
           </div>
         </div>
       )}
@@ -334,7 +334,7 @@ export default async function DashboardPage() {
           <div className="card-header">
             <h3>Alunos</h3>
             <Link href="/professor/enviar-sugestao" className="btn btn-primary btn-sm">
-              + Sugestão
+              + Recomendação
             </Link>
           </div>
           <div className="card-body" style={{ padding: 14 }}>

@@ -21,8 +21,8 @@ export default async function SugestoesPage() {
   const { profile } = await requireProfile("aluno");
   const supabase = await createClient();
 
-  // A caixa de sugestões mostra as de TODAS as turmas de propósito: é um
-  // inbox, e esconder atrás do seletor de turma faria o aluno perder sugestão
+  // A caixa de recomendações mostra as de TODAS as turmas de propósito: é um
+  // inbox, e esconder atrás do seletor de turma faria o aluno perder recomendação
   // sem saber. Quando ele está em mais de uma turma, cada card ganha a
   // etiqueta da turma para não virar salada.
   const [{ data: recs }, courses] = await Promise.all([
@@ -51,7 +51,7 @@ export default async function SugestoesPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Sugestões Recebidas 💡</h2>
+        <h2>Recomendações Recebidas 💡</h2>
         <p>Estratégias personalizadas de autorregulação da aprendizagem enviadas pelo professor.</p>
       </div>
 
@@ -60,7 +60,7 @@ export default async function SugestoesPage() {
       {list.length === 0 ? (
         <div className="empty-state">
           <div className="icon">💌</div>
-          <p>Nenhuma sugestão ainda. Responda o questionário para que o professor possa acompanhar seu perfil.</p>
+          <p>Nenhuma recomendação ainda. Responda o questionário para que o professor possa acompanhar seu perfil.</p>
         </div>
       ) : (
         list.map((r) => (
@@ -84,7 +84,7 @@ export default async function SugestoesPage() {
             </div>
             <div className="flex gap-2 mt-3">
               {r.student_id === null && <span className="text-xs text-muted">📢 Enviado para toda a turma</span>}
-              {r.auto && <span className="text-xs text-muted">🤖 Sugestão automática</span>}
+              {r.auto && <span className="text-xs text-muted">🤖 Recomendação automática</span>}
             </div>
             {r.constructo && (
               <div className="mt-3">
@@ -93,7 +93,7 @@ export default async function SugestoesPage() {
             )}
             {evaluatedIds.has(r.id) ? (
               <div className="text-xs text-muted mt-3" style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-                ✅ Você já avaliou esta sugestão. Obrigado pelo feedback!
+                ✅ Você já avaliou esta recomendação. Obrigado pelo feedback!
               </div>
             ) : (
               <RecommendationEvaluationForm recommendationId={r.id} />
