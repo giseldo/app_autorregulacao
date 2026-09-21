@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ALL_CONSTRUCTS, scoreConstructs, statusFor } from "@/lib/mslq";
+import { ALL_CONSTRUCTS as BF_CONSTRUCTS, scoreConstructs as bfScore, statusFor as bfStatusFor } from "@/lib/bigfive";
+import { ALL_CONSTRUCTS as IM_CONSTRUCTS, scoreConstructs as imScore } from "@/lib/inteligencias";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { LineChart } from "@/components/charts/LineChart";
 import { ApplicationsComparison, type ScoredApplication } from "@/components/ApplicationsComparison";
@@ -12,6 +14,9 @@ import { constructDef } from "@/lib/mslq";
 import { PrePosComparison } from "@/components/PrePosComparison";
 import type { MslqApplication, Recommendation } from "@/lib/supabase/types";
 import { formatRecommendationText } from "@/lib/recommendationText";
+
+const BF_PALETTE = ["#EF4444", "#F59E0B", "#8B5CF6", "#10B981", "#0EA5E9"];
+const IM_PALETTE = ["#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6", "#F97316"];
 
 const PALETTE = [
   "#F59E0B", "#0EA5E9", "#8B5CF6", "#10B981", "#EF4444", "#EC4899", "#14B8A6",
@@ -90,6 +95,50 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
   const { data: answers } = appIds.length
     ? await supabase.from("mslq_answers").select("*").in("application_id", appIds)
     : { data: [] };
+
+  // BIG FIVE e IM — só disponíveis para alunos logados (sem conceito de roster_email)
+  const studentProfileId = student.id;
+  const [
+    { data: bfQuestions }, { data: bfApplications },
+    { data: imQuestions }, { data: imApplications },
+  ] = await Promise.all([
+    supabase.from("bigfive_questions").select("*"),
+    studentProfileId
+      ? supabase.from("bigfive_applications").select("*").eq("student_id", studentProfileId).order("applied_at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    supabase.from("im_questions").select("*"),
+    studentProfileId
+      ? supabase.from("im_applications").select("*").eq("student_id", studentProfileId).order("applied_at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const bfAppList = bfApplications ?? [];
+  const bfAppIds = bfAppList.map((a) => a.id);
+  const { data: bfAnswers } = bfAppIds.length
+    ? await supabase.from("bigfive_answers").select("*").in("application_id", bfAppIds)
+    : { data: [] };
+
+  const bfScores = bfAppList.map((application) => {
+    const answersMap: Record<string, number> = {};
+    for (const a of bfAnswers ?? []) {
+      if (a.application_id === application.id) answersMap[a.id_questao] = a.valor;
+    }
+    return { application, scores: bfScore(bfQuestions ?? [], answersMap) };
+  });
+
+  const imAppList = imApplications ?? [];
+  const imAppIds = imAppList.map((a) => a.id);
+  const { data: imAnswers } = imAppIds.length
+    ? await supabase.from("im_answers").select("*").in("application_id", imAppIds)
+    : { data: [] };
+
+  const imScores = imAppList.map((application) => {
+    const answersMap: Record<string, number> = {};
+    for (const a of imAnswers ?? []) {
+      if (a.application_id === application.id) answersMap[a.id_questao] = a.valor;
+    }
+    return { application, scores: imScore(imQuestions ?? [], answersMap) };
+  });
 
   const scoresByApplication: ScoredApplication[] = appList.map((application) => {
     const answersMap: Record<string, number> = {};
@@ -258,6 +307,113 @@ export default async function AlunoDetailPage({ params }: { params: Promise<{ id
           );
         })()
       )}
+
+      {bfScores.length > 0 && (() => {
+        const lastBf = bfScores[bfScores.length - 1];
+        const bfRadarData = {
+          labels: BF_CONSTRUCTS.map((c) => c.label),
+          datasets: [{
+            label: "Big Five",
+            data: BF_CONSTRUCTS.map((c) => Number((lastBf.scores[c.constructo] ?? 0).toFixed(2))),
+            backgroundColor: "rgba(139,92,246,.18)",
+            borderColor: "#8B5CF6",
+            pointBackgroundColor: "#8B5CF6",
+          }],
+        };
+        const bfLineData = {
+          labels: bfScores.map((s) => fmtDate(s.application.applied_at)),
+          datasets: BF_CONSTRUCTS.map((c, i) => ({
+            label: c.label,
+            data: bfScores.map((s) => Number((s.scores[c.constructo] ?? 0).toFixed(2))),
+            borderColor: BF_PALETTE[i % BF_PALETTE.length],
+            backgroundColor: BF_PALETTE[i % BF_PALETTE.length] + "22",
+            tension: 0.35, pointRadius: 4,
+          })),
+        };
+        return (
+          <div className="card mb-4">
+            <div className="card-header">
+              <h3>🧠 Perfil Big Five</h3>
+              <span className="text-xs text-muted">{bfScores.length} aplicação(ões) · escala 1-5</span>
+            </div>
+            <div className="card-body">
+              <div className="grid-2">
+                <div className="chart-container">
+                  <RadarChart data={bfRadarData} options={{ scales: { r: { min: 1, max: 5, ticks: { stepSize: 1, font: { size: 10 } } } }, plugins: { legend: { display: false } } }} />
+                </div>
+                <div className="chart-container">
+                  <LineChart data={bfLineData} options={{ scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } }, plugins: { legend: { position: "bottom" as const, labels: { boxWidth: 10, font: { size: 10 } } } } }} />
+                </div>
+              </div>
+              <div className="history-constructs mt-3">
+                {BF_CONSTRUCTS.map((c) => {
+                  const v = lastBf.scores[c.constructo];
+                  if (v == null) return null;
+                  const status = bfStatusFor(v, 3, c.invertido);
+                  return (
+                    <span key={c.constructo} className={`mini-badge score-badge ${status === "high" ? "score-high" : "score-low"}`}>
+                      {c.icon} {c.label}: {v.toFixed(1)}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {imScores.length > 0 && (() => {
+        const lastIm = imScores[imScores.length - 1];
+        const imRadarData = {
+          labels: IM_CONSTRUCTS.map((c) => c.label),
+          datasets: [{
+            label: "Inteligências Múltiplas",
+            data: IM_CONSTRUCTS.map((c) => Number((lastIm.scores[c.constructo] ?? 0).toFixed(2))),
+            backgroundColor: "rgba(16,185,129,.18)",
+            borderColor: "#10B981",
+            pointBackgroundColor: "#10B981",
+          }],
+        };
+        const imLineData = {
+          labels: imScores.map((s) => fmtDate(s.application.applied_at)),
+          datasets: IM_CONSTRUCTS.map((c, i) => ({
+            label: c.label,
+            data: imScores.map((s) => Number((s.scores[c.constructo] ?? 0).toFixed(2))),
+            borderColor: IM_PALETTE[i % IM_PALETTE.length],
+            backgroundColor: IM_PALETTE[i % IM_PALETTE.length] + "22",
+            tension: 0.35, pointRadius: 4,
+          })),
+        };
+        return (
+          <div className="card mb-4">
+            <div className="card-header">
+              <h3>🌟 Perfil de Inteligências Múltiplas</h3>
+              <span className="text-xs text-muted">{imScores.length} aplicação(ões) · escala 1-5</span>
+            </div>
+            <div className="card-body">
+              <div className="grid-2">
+                <div className="chart-container">
+                  <RadarChart data={imRadarData} options={{ scales: { r: { min: 1, max: 5, ticks: { stepSize: 1, font: { size: 10 } } } }, plugins: { legend: { display: false } } }} />
+                </div>
+                <div className="chart-container">
+                  <LineChart data={imLineData} options={{ scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } }, plugins: { legend: { position: "bottom" as const, labels: { boxWidth: 10, font: { size: 10 } } } } }} />
+                </div>
+              </div>
+              <div className="history-constructs mt-3">
+                {IM_CONSTRUCTS.map((c) => {
+                  const v = lastIm.scores[c.constructo];
+                  if (v == null) return null;
+                  return (
+                    <span key={c.constructo} className="mini-badge score-badge score-high">
+                      {c.icon} {c.label}: {v.toFixed(1)}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="card">
         <div className="card-header">

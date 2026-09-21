@@ -239,6 +239,56 @@ export type RecommendationEvaluation = {
   created_at: string;
 };
 
+// ─────────────────────────── BIG FIVE ──────────────────────
+
+export type BigFiveQuestion = {
+  id_questao: string;
+  fator: string;
+  constructo: string;
+  dsc_questao: string;
+  ordem: number;
+  reversa: boolean;
+};
+
+export type BigFiveApplication = {
+  id: string;
+  student_id: string;
+  course_id: string | null;
+  label: string | null;
+  applied_at: string;
+};
+
+export type BigFiveAnswer = {
+  application_id: string;
+  id_questao: string;
+  valor: number;
+};
+
+// ──────────────────── INTELIGÊNCIAS MÚLTIPLAS ───────────────
+
+export type ImQuestion = {
+  id_questao: string;
+  inteligencia: string;
+  constructo: string;
+  dsc_questao: string;
+  ordem: number;
+  reversa: boolean;
+};
+
+export type ImApplication = {
+  id: string;
+  student_id: string;
+  course_id: string | null;
+  label: string | null;
+  applied_at: string;
+};
+
+export type ImAnswer = {
+  application_id: string;
+  id_questao: string;
+  valor: number;
+};
+
 export type LlmSettingsRow = {
   id: true;
   provider: string;
@@ -343,6 +393,12 @@ export type Database = {
           resolveu_problema: number;
         }
       >;
+      bigfive_questions: Table<BigFiveQuestion, BigFiveQuestion>;
+      bigfive_applications: Table<BigFiveApplication, Partial<BigFiveApplication> & { student_id: string }>;
+      bigfive_answers: Table<BigFiveAnswer, BigFiveAnswer>;
+      im_questions: Table<ImQuestion, ImQuestion>;
+      im_applications: Table<ImApplication, Partial<ImApplication> & { student_id: string }>;
+      im_answers: Table<ImAnswer, ImAnswer>;
       llm_settings: Table<LlmSettingsRow, Partial<LlmSettingsRow> & { id: true }>;
       user_llm_settings: Table<
         UserLlmSettingsRow,
