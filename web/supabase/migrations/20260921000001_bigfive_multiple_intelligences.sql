@@ -75,7 +75,7 @@ CREATE POLICY "im_questions_public_read"
 CREATE POLICY "bigfive_applications_own_read"
   ON bigfive_applications FOR SELECT
   USING (student_id = auth.uid()
-    OR is_teacher_of_student(auth.uid(), student_id));
+    OR public.is_teacher_of_student(student_id));
 
 CREATE POLICY "bigfive_applications_own_insert"
   ON bigfive_applications FOR INSERT
@@ -84,7 +84,7 @@ CREATE POLICY "bigfive_applications_own_insert"
 CREATE POLICY "im_applications_own_read"
   ON im_applications FOR SELECT
   USING (student_id = auth.uid()
-    OR is_teacher_of_student(auth.uid(), student_id));
+    OR public.is_teacher_of_student(student_id));
 
 CREATE POLICY "im_applications_own_insert"
   ON im_applications FOR INSERT
@@ -98,7 +98,7 @@ CREATE POLICY "bigfive_answers_read"
       SELECT 1 FROM bigfive_applications a
       WHERE a.id = application_id
         AND (a.student_id = auth.uid()
-          OR is_teacher_of_student(auth.uid(), a.student_id))
+          OR public.is_teacher_of_student(a.student_id))
     )
   );
 
@@ -118,7 +118,7 @@ CREATE POLICY "im_answers_read"
       SELECT 1 FROM im_applications a
       WHERE a.id = application_id
         AND (a.student_id = auth.uid()
-          OR is_teacher_of_student(auth.uid(), a.student_id))
+          OR public.is_teacher_of_student(a.student_id))
     )
   );
 
