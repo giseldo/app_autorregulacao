@@ -393,6 +393,18 @@ export type Database = {
           resolveu_problema: number;
         }
       >;
+      prova_questoes: Table<
+        { id: number; disciplina: string; enunciado: string; alt_a: string; alt_b: string; alt_c: string; alt_d: string; correta: string; ordem: number },
+        { disciplina: string; enunciado: string; alt_a: string; alt_b: string; alt_c: string; alt_d: string; correta: string; ordem: number }
+      >;
+      prova_aplicacoes: Table<
+        { id: string; student_id: string; course_id: string | null; disciplina: string; label: string | null; applied_at: string },
+        { student_id: string; disciplina: string; course_id?: string | null; label?: string | null }
+      >;
+      prova_respostas: Table<
+        { application_id: string; questao_id: number; resposta: string },
+        { application_id: string; questao_id: number; resposta: string }
+      >;
       bigfive_questions: Table<BigFiveQuestion, BigFiveQuestion>;
       bigfive_applications: Table<BigFiveApplication, Partial<BigFiveApplication> & { student_id: string }>;
       bigfive_answers: Table<BigFiveAnswer, BigFiveAnswer>;
