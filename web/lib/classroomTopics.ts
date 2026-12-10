@@ -43,3 +43,55 @@ export function groupByTopic<T extends { topicId?: string | null }>(
 
   return [...groups.values()].filter((group) => group.items.length > 0);
 }
+
+export type TopicColumn = { topicId: string | null; name: string; shortName: string };
+
+/** Número de ordem no nome do tópico ("Atividades 2º Bimestre" → 2). */
+function topicOrdinal(name: string): number | null {
+  const match = name.match(/(\d+)\s*[ºª°o]?\s*(bimestre|trimestre|semestre|unidade|etapa)/i) ?? name.match(/(\d+)\s*[ºª°]/);
+  return match ? Number(match[1]) : null;
+}
+
+/** Rótulo curto para cabeçalho de tabela: "Atividades 2º Bimestre" → "2º bim.". */
+function shortTopicName(name: string): string {
+  const short = name
+    .replace(/^atividades\s+(d[oa]s?\s+)?/i, "")
+    .replace(/\bbimestre\b/i, "bim.")
+    .replace(/\btrimestre\b/i, "trim.")
+    .trim();
+  return short || name;
+}
+
+/**
+ * Colunas para uma tabela "por tópico", em ordem de leitura: tópicos numerados
+ * (1º, 2º, 3º, 4º bimestre) em ordem crescente, depois os demais (Avaliações...)
+ * por nome. Todos os tópicos da turma entram, mesmo sem atividade ainda (um 4º
+ * bimestre vazio mostra "—"). "Sem tópico" só entra se alguma atividade estiver
+ * fora de um tópico conhecido.
+ */
+export function topicColumns(
+  topics: ClassroomTopic[],
+  items: { topicId?: string | null }[]
+): TopicColumn[] {
+  const known = new Set(topics.map((topic) => topic.topicId));
+  const columns: TopicColumn[] = [...topics]
+    .sort((a, b) => {
+      const oa = topicOrdinal(a.name);
+      const ob = topicOrdinal(b.name);
+      if (oa !== null && ob !== null) return oa - ob;
+      if (oa !== null) return -1;
+      if (ob !== null) return 1;
+      return a.name.localeCompare(b.name, "pt-BR");
+    })
+    .map((topic) => ({ topicId: topic.topicId, name: topic.name, shortName: shortTopicName(topic.name) }));
+
+  if (items.some((item) => !item.topicId || !known.has(item.topicId))) {
+    columns.push({ topicId: null, name: NO_TOPIC_NAME, shortName: NO_TOPIC_NAME });
+  }
+  return columns;
+}
+
+/** Chave de tópico usada nos mapas de contagem; tópico desconhecido = sem tópico. */
+export function topicKey(topicId: string | null | undefined, topics: ClassroomTopic[]): string | null {
+  return topicId && topics.some((topic) => topic.topicId === topicId) ? topicId : null;
+}

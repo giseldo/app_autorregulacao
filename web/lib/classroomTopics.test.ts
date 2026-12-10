@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByTopic, NO_TOPIC_NAME } from "./classroomTopics";
+import { groupByTopic, NO_TOPIC_NAME, topicColumns } from "./classroomTopics";
 
 const topics = [
   { topicId: "b1", name: "Atividades 1º Bimestre", updateTime: "2026-03-01T00:00:00Z" },
@@ -42,5 +42,20 @@ describe("groupByTopic", () => {
     const groups = groupByTopic([{ id: "a", topicId: "b1" }, { id: "b" }], []);
     expect(groups).toHaveLength(1);
     expect(groups[0].items).toHaveLength(2);
+  });
+});
+
+describe("topicColumns", () => {
+  it("ordena 1º a 4º bimestre e depois Avaliações, com rótulo curto", () => {
+    const columns = topicColumns(
+      [...topics, { topicId: "b4", name: "Atividades 4º Bimestre" }],
+      [{ topicId: "b1" }]
+    );
+    expect(columns.map((c) => c.shortName)).toEqual(["1º bim.", "2º bim.", "3º bim.", "4º bim.", "Avaliações"]);
+  });
+
+  it("acrescenta Sem tópico só quando há atividade fora dos tópicos", () => {
+    expect(topicColumns(topics, [{ topicId: "b1" }]).some((c) => c.topicId === null)).toBe(false);
+    expect(topicColumns(topics, [{ topicId: null }]).at(-1)).toMatchObject({ topicId: null, name: NO_TOPIC_NAME });
   });
 });

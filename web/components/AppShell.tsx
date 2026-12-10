@@ -4,6 +4,7 @@ import { signOut } from "@/app/actions/auth";
 import type { Profile } from "@/lib/supabase/types";
 import { SidebarNav, type NavSection } from "./SidebarNav";
 import { Chatbot } from "./Chatbot";
+import { SidebarFrame } from "./SidebarFrame";
 
 function initialsOf(name: string) {
   return name
@@ -37,7 +38,7 @@ export function AppShell({
 
   return (
     <div className="app-layout">
-      <nav className="sidebar">
+      <SidebarFrame title={courseName ?? "NeoAVA-ARA"}>
         <div className="sidebar-header">
           <div className="sidebar-logo">NeoAVA-ARA</div>
           <div className="sidebar-role">{isTeacher ? "Professor(a)" : "Aluno(a)"}</div>
@@ -81,7 +82,7 @@ export function AppShell({
             </div>
           </details>
         </div>
-      </nav>
+      </SidebarFrame>
       <main className="main-content">{children}</main>
       <Chatbot
         role={isTeacher ? "professor" : "aluno"}

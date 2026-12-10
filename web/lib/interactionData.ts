@@ -7,7 +7,13 @@ import {
   listAnnouncements,
   listTopics,
 } from "@/lib/google/classroom";
-import { groupByTopic, type TopicGroup } from "@/lib/classroomTopics";
+import {
+  groupByTopic,
+  topicColumns,
+  topicKey,
+  type TopicColumn,
+  type TopicGroup,
+} from "@/lib/classroomTopics";
 
 const TURNED_IN_STATES = new Set(["TURNED_IN", "RETURNED"]);
 
@@ -30,7 +36,13 @@ export interface StudentInteraction {
   pending: number;
   late: number;
   avgGrade: number | null;
+  /** Participação por tópico da turma (bimestres, avaliações), indexada pelo
+   * topicId — "sem-topico" para atividades fora de um tópico. */
+  byTopic: Record<string, { turnedIn: number; total: number }>;
 }
+
+/** Chave de byTopic para uma coluna de tópico. */
+export const topicCountKey = (topicId: string | null) => topicId ?? "sem-topico";
 
 export interface CourseInteraction {
   totalAssignments: number;
@@ -42,6 +54,9 @@ export interface CourseInteraction {
   assignments: AssignmentInteraction[];
   /** As mesmas atividades, agrupadas pelos tópicos da turma no Classroom. */
   assignmentGroups: TopicGroup<AssignmentInteraction>[];
+  /** Colunas por tópico da tabela "Interação por aluno", em ordem 1º → 4º
+   * bimestre, depois Avaliações. Vazio quando a turma não tem tópicos. */
+  topicColumns: TopicColumn[];
   students: StudentInteraction[];
 }
 
@@ -90,7 +105,17 @@ export async function getCourseInteraction(
   const studentMap = new Map<string, StudentInteraction & { _gradeSum: number; _gradeCount: number }>(
     (roster ?? []).map((r) => [
       r.google_user_id,
-      { name: r.name, email: r.email, turnedIn: 0, pending: 0, late: 0, avgGrade: null, _gradeSum: 0, _gradeCount: 0 },
+      {
+        name: r.name,
+        email: r.email,
+        turnedIn: 0,
+        pending: 0,
+        late: 0,
+        avgGrade: null,
+        byTopic: {},
+        _gradeSum: 0,
+        _gradeCount: 0,
+      },
     ])
   );
 
@@ -113,6 +138,12 @@ export async function getCourseInteraction(
       if (isTurnedIn) student.turnedIn += 1;
       else student.pending += 1;
       if (s.late) student.late += 1;
+      if (assignment) {
+        const key = topicCountKey(topicKey(assignment.topicId, topics));
+        const counts = (student.byTopic[key] ??= { turnedIn: 0, total: 0 });
+        counts.total += 1;
+        if (isTurnedIn) counts.turnedIn += 1;
+      }
       if (s.assignedGrade != null) {
         student._gradeSum += s.assignedGrade;
         student._gradeCount += 1;
@@ -140,6 +171,8 @@ export async function getCourseInteraction(
     submissionRate: submissions.length ? turnedInCount / submissions.length : 0,
     assignments,
     assignmentGroups: groupByTopic(assignments, topics),
+    // Sem tópicos lidos (ex.: professor sem o escopo novo), não há colunas.
+    topicColumns: topics.length ? topicColumns(topics, assignments) : [],
     students,
   };
 }

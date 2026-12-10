@@ -3,7 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { getActiveCourse, getCourseOverview } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { pearson, type CorrelationResult } from "@/lib/stats";
-import { getCourseInteraction } from "@/lib/interactionData";
+import { getCourseInteraction, topicCountKey, type CourseInteraction } from "@/lib/interactionData";
 import { GoogleTokenMissingError } from "@/lib/google/classroom";
 import { BarChart } from "@/components/charts/BarChart";
 import { ClassroomBulkGradeButton } from "@/components/ClassroomBulkGradeButton";
@@ -61,7 +61,7 @@ export default async function DashboardInteracaoPage() {
     );
   }
 
-  let data;
+  let data: CourseInteraction | undefined;
   let errorMessage: string | null = null;
   try {
     data = await getCourseInteraction(profile.id, course.id, course.google_course_id);
@@ -369,6 +369,7 @@ export default async function DashboardInteracaoPage() {
                   Nenhum aluno sincronizado nesta turma ainda.
                 </p>
               ) : (
+                <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
@@ -376,6 +377,11 @@ export default async function DashboardInteracaoPage() {
                       <th>Entregues</th>
                       <th>Pendentes</th>
                       <th>Percentual entregue</th>
+                      {data.topicColumns.map((column) => (
+                        <th key={topicCountKey(column.topicId)} title={`Participação em ${column.name}`} className="topic-col">
+                          {column.shortName}
+                        </th>
+                      ))}
                       <th>Atrasos</th>
                       <th>Nota média</th>
                     </tr>
@@ -406,6 +412,29 @@ export default async function DashboardInteracaoPage() {
                               <span className="text-muted">—</span>
                             )}
                           </td>
+                          {data.topicColumns.map((column) => {
+                            const counts = s.byTopic[topicCountKey(column.topicId)];
+                            if (!counts?.total) {
+                              return (
+                                <td key={topicCountKey(column.topicId)} className="topic-col">
+                                  <span className="text-muted">—</span>
+                                </td>
+                              );
+                            }
+                            const rate = counts.turnedIn / counts.total;
+                            return (
+                              <td
+                                key={topicCountKey(column.topicId)}
+                                className="topic-col"
+                                title={`${column.name}: ${counts.turnedIn} de ${counts.total} entregues`}
+                              >
+                                <strong style={{ color: rateColor(rate) }}>{Math.round(rate * 100)}%</strong>
+                                <span className="topic-col-count">
+                                  {counts.turnedIn}/{counts.total}
+                                </span>
+                              </td>
+                            );
+                          })}
                           <td>
                             {s.late > 0 ? (
                               <span className="score-badge score-low">{s.late}</span>
@@ -419,6 +448,7 @@ export default async function DashboardInteracaoPage() {
                     })}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           </div>

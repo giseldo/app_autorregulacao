@@ -1624,18 +1624,111 @@ textarea.form-control {
   padding-right: 28px;
 }
 
+/* ─── MENU NO CELULAR (gaveta) — ver components/SidebarFrame.tsx ─── */
+.mobile-topbar,
+.sidebar-backdrop {
+  display: none;
+}
+
 @media (max-width: 900px) {
-  .nav-item.active::before {
-    display: none;
+  .app-layout {
+    flex-direction: column;
+  }
+  .mobile-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: saturate(1.4) blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-menu-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .mobile-menu-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  /* Três traços desenhados em CSS. */
+  .mobile-menu-icon,
+  .mobile-menu-icon::before,
+  .mobile-menu-icon::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text);
+  }
+  .mobile-menu-icon {
+    position: relative;
+  }
+  .mobile-menu-icon::before,
+  .mobile-menu-icon::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+  .mobile-menu-icon::before {
+    top: -6px;
+  }
+  .mobile-menu-icon::after {
+    top: 6px;
+  }
+  .mobile-topbar-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .sidebar {
-    width: 100%;
-    height: auto;
-    position: relative;
+    width: min(300px, 86vw);
+    height: 100dvh;
+    z-index: 200;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.22s ease;
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    display: block;
+    background: rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .sidebar-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
   }
   .main-content {
     margin-left: 0;
-    padding: 16px;
+    padding: 20px 16px 96px;
+  }
+  .page-header h2 {
+    font-size: 22px;
   }
   .grid-2,
   .grid-3,
@@ -2678,8 +2771,25 @@ html:has(.lp) {
   transform: rotate(180deg);
 }
 @media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar.is-open,
+  .sidebar-backdrop,
   .topic-group-summary,
   .topic-group-chevron {
     transition: none;
   }
+}
+
+/* Tabelas largas (ex.: participação por bimestre) rolam na horizontal. */
+.table-scroll {
+  overflow-x: auto;
+}
+.data-table .topic-col {
+  text-align: center;
+  white-space: nowrap;
+}
+.topic-col-count {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
 }
