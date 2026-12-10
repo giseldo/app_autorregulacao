@@ -315,8 +315,23 @@ export function Chatbot({
               onChange={(event) => setInput(event.target.value)}
               disabled={loading}
             />
-            <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !input.trim()} aria-label="Enviar mensagem">
-              ➤
+            <button
+              type="submit"
+              className={`neo-chat-send${loading ? " is-loading" : ""}`}
+              disabled={loading || !input.trim()}
+              aria-label={loading ? "Enviando mensagem" : "Enviar mensagem"}
+              title="Enviar"
+            >
+              {loading ? (
+                <span className="neo-chat-send-spinner" aria-hidden="true" />
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                  <path
+                    d="M4.4 19.6 21 12 4.4 4.4a.6.6 0 0 0-.83.7L5.6 11.3a.9.9 0 0 0 .8.6l7.1.1-7.1.1a.9.9 0 0 0-.8.6l-2.03 6.2a.6.6 0 0 0 .83.7Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              )}
             </button>
           </form>
         </section>
