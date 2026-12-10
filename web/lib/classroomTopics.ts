@@ -65,16 +65,20 @@ function shortTopicName(name: string): string {
 /**
  * Colunas para uma tabela "por tópico", em ordem de leitura: tópicos numerados
  * (1º, 2º, 3º, 4º bimestre) em ordem crescente, depois os demais (Avaliações...)
- * por nome. Todos os tópicos da turma entram, mesmo sem atividade ainda (um 4º
- * bimestre vazio mostra "—"). "Sem tópico" só entra se alguma atividade estiver
- * fora de um tópico conhecido.
+ * por nome. Entram os tópicos que têm alguma atividade (courseWork) e os
+ * numerados mesmo vazios (um 4º bimestre ainda sem atividade mostra "—").
+ * Tópicos só de materiais ("Ementa", "Materiais", "Dicas...") ficam de fora:
+ * não há entrega para medir neles. "Sem tópico" só entra se alguma atividade
+ * estiver fora de um tópico conhecido.
  */
 export function topicColumns(
   topics: ClassroomTopic[],
   items: { topicId?: string | null }[]
 ): TopicColumn[] {
   const known = new Set(topics.map((topic) => topic.topicId));
-  const columns: TopicColumn[] = [...topics]
+  const withWork = new Set(items.map((item) => item.topicId).filter(Boolean));
+  const columns: TopicColumn[] = topics
+    .filter((topic) => withWork.has(topic.topicId) || topicOrdinal(topic.name) !== null)
     .sort((a, b) => {
       const oa = topicOrdinal(a.name);
       const ob = topicOrdinal(b.name);

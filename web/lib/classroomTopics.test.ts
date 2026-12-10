@@ -49,9 +49,22 @@ describe("topicColumns", () => {
   it("ordena 1º a 4º bimestre e depois Avaliações, com rótulo curto", () => {
     const columns = topicColumns(
       [...topics, { topicId: "b4", name: "Atividades 4º Bimestre" }],
-      [{ topicId: "b1" }]
+      [{ topicId: "b1" }, { topicId: "av" }]
     );
     expect(columns.map((c) => c.shortName)).toEqual(["1º bim.", "2º bim.", "3º bim.", "4º bim.", "Avaliações"]);
+  });
+
+  it("deixa de fora tópicos só de materiais, mas mantém bimestre vazio", () => {
+    const columns = topicColumns(
+      [
+        ...topics,
+        { topicId: "dicas", name: "Dicas de Autorregulação" },
+        { topicId: "ementa", name: "Ementa" },
+        { topicId: "mat", name: "Materiais" },
+      ],
+      [{ topicId: "av" }]
+    );
+    expect(columns.map((c) => c.shortName)).toEqual(["1º bim.", "2º bim.", "3º bim.", "Avaliações"]);
   });
 
   it("acrescenta Sem tópico só quando há atividade fora dos tópicos", () => {
