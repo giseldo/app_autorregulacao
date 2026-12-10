@@ -5,7 +5,7 @@
 // Todos falam o protocolo OpenAI de chat/completions; "compativel" é o
 // coringa para endpoints próprios, onde a Base URL vem da configuração
 // (coluna base_url, migration 0016) em vez deste catálogo.
-export type LlmProvider = "groq" | "deepseek" | "openrouter" | "xai" | "compativel";
+export type LlmProvider = "groq" | "deepseek" | "openrouter" | "xai" | "mistral" | "compativel";
 
 export interface LlmModelOption {
   value: string;
@@ -71,6 +71,20 @@ export const LLM_PROVIDERS: Record<LlmProvider, LlmProviderInfo> = {
     ],
     keyHelpUrl: "https://console.x.ai",
   },
+  mistral: {
+    label: "Mistral",
+    baseUrl: "https://api.mistral.ai/v1/chat/completions",
+    modelsUrl: "https://api.mistral.ai/v1/models",
+    defaultModel: "mistral-small-latest",
+    // Aliases "-latest": a Mistral os aponta para a versão mais nova de cada
+    // linha, então a lista não envelhece quando sai um modelo novo.
+    models: [
+      { value: "mistral-small-latest", label: "Mistral Small" },
+      { value: "mistral-medium-latest", label: "Mistral Medium" },
+      { value: "mistral-large-latest", label: "Mistral Large" },
+    ],
+    keyHelpUrl: "https://console.mistral.ai/api-keys",
+  },
   compativel: {
     label: "OpenAI compatível (endpoint próprio)",
     baseUrl: "",
@@ -84,5 +98,5 @@ export const LLM_PROVIDERS: Record<LlmProvider, LlmProviderInfo> = {
 export const DEFAULT_LLM_PROVIDER: LlmProvider = "groq";
 
 export function isLlmProvider(value: string): value is LlmProvider {
-  return value === "groq" || value === "deepseek" || value === "openrouter" || value === "xai" || value === "compativel";
+  return Object.hasOwn(LLM_PROVIDERS, value);
 }
