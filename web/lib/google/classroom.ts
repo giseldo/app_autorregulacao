@@ -73,19 +73,13 @@ export interface GoogleStudent {
 }
 
 export async function listCourses(accessToken: string): Promise<GoogleCourse[]> {
-  const data = await classroomFetch<{ courses?: GoogleCourse[] }>(
-    accessToken,
-    "/courses?courseStates=ACTIVE&teacherId=me&pageSize=100"
-  );
-  return data.courses ?? [];
+  return listAllPages<GoogleCourse>(accessToken, "/courses?courseStates=ACTIVE&teacherId=me", "courses");
 }
 
+/** A API devolve os alunos em páginas (no máximo 30 por página, mesmo pedindo
+ * mais), então é preciso seguir o nextPageToken para trazer a turma inteira. */
 export async function listStudents(accessToken: string, courseId: string): Promise<GoogleStudent[]> {
-  const data = await classroomFetch<{ students?: GoogleStudent[] }>(
-    accessToken,
-    `/courses/${courseId}/students?pageSize=200`
-  );
-  return data.students ?? [];
+  return listAllPages<GoogleStudent>(accessToken, `/courses/${courseId}/students`, "students");
 }
 
 export interface GoogleCourseWork {
@@ -180,7 +174,7 @@ async function listAllPages<T>(
     const sep = path.includes("?") ? "&" : "?";
     const data = await classroomFetch<Record<string, unknown>>(
       accessToken,
-      `${path}${sep}pageSize=200${pageToken ? `&pageToken=${pageToken}` : ""}`
+      `${path}${sep}pageSize=200${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`
     );
     items.push(...((data[key] as T[] | undefined) ?? []));
     pageToken = data.nextPageToken as string | undefined;
