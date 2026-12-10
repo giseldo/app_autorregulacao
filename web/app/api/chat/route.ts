@@ -63,8 +63,17 @@ export async function POST(request: Request) {
   const { data: profile } = await supabase.from("profiles").select("role, name").eq("id", user.id).single();
   if (!profile?.role) return NextResponse.json({ error: "Perfil não encontrado." }, { status: 401 });
 
-  const { messages } = (await request.json()) as { messages: ChatMessage[] };
-  if (!Array.isArray(messages) || messages.length === 0) {
+  const body = (await request.json()) as { messages?: unknown };
+  // Repassa ao provedor só role + content: campos extras (ex.: o "mood" que o
+  // widget usa para a expressão da Neo) são recusados com 422 por APIs
+  // estritas como a da Mistral, e "system" vindo do cliente não é aceito.
+  const messages: ChatMessage[] = Array.isArray(body.messages)
+    ? body.messages.flatMap((m) => {
+        const { role, content } = (m ?? {}) as { role?: unknown; content?: unknown };
+        return (role === "user" || role === "assistant") && typeof content === "string" ? [{ role, content }] : [];
+      })
+    : [];
+  if (messages.length === 0) {
     return NextResponse.json({ error: "Mensagem vazia." }, { status: 400 });
   }
 
