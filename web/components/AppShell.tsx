@@ -62,6 +62,10 @@ export function AppShell({
               <span aria-hidden="true">⚙️</span>
               {profileLabel}
             </Link>
+            <Link href="/sobre" className="user-menu-item">
+              <span aria-hidden="true">ℹ️</span>
+              Sobre o sistema
+            </Link>
             <form action={signOut}>
               <button type="submit" className="user-menu-item user-menu-signout">
                 <span aria-hidden="true">↪</span>
@@ -72,12 +76,6 @@ export function AppShell({
         </details>
 
         <SidebarNav items={navItems} />
-
-        <div className="sidebar-footer">
-          <Link href="/sobre" className="sidebar-about">
-            ℹ️ Sobre o sistema
-          </Link>
-        </div>
       </nav>
       <main className="main-content">{children}</main>
       <Chatbot

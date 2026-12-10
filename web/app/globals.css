@@ -839,20 +839,6 @@ textarea.form-control {
   padding: 2px 6px;
   border-radius: 999px;
 }
-.sidebar-footer {
-  padding: 14px;
-  border-top: 1px solid var(--border);
-}
-.sidebar-about {
-  display: block;
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-muted);
-  transition: color 0.15s;
-}
-.sidebar-about:hover {
-  color: var(--primary);
-}
 .main-content {
   margin-left: 240px;
   flex: 1;
