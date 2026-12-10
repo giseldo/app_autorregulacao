@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { modelsUrlFor, parseModelsPayload } from "@/lib/llmModels";
-import { isLlmProvider, type LlmModelOption } from "@/lib/llmProviders";
+import { canReuseStoredKey, isLlmProvider, type LlmModelOption } from "@/lib/llmProviders";
+
+const KEY_REQUIRED_ON_CHANGE =
+  "Você trocou o provedor ou o endpoint: informe a chave de API de novo. Por segurança, a chave salva só vale para o provedor e o endereço em que foi cadastrada.";
 
 export type LlmActionState = { error?: string; success?: string } | undefined;
 export type LlmModelsResult = { models: LlmModelOption[] } | { error: string };
@@ -42,8 +45,13 @@ export async function loadAvailableLlmModels(input: LoadModelsInput): Promise<Ll
         .select("provider, api_key, base_url")
         .eq("id", true)
         .maybeSingle();
-      if (data?.provider === provider) apiKey = data.api_key ?? "";
       storedBaseUrl = data?.base_url ?? null;
+      if (canReuseStoredKey(
+        { provider: data?.provider, baseUrl: storedBaseUrl },
+        { provider, baseUrl: baseUrlInput || storedBaseUrl }
+      )) {
+        apiKey = data?.api_key ?? "";
+      }
       if (!apiKey && provider === "groq") apiKey = process.env.GROQ_API_KEY?.trim() ?? "";
     } else {
       const { data } = await admin
@@ -52,7 +60,13 @@ export async function loadAvailableLlmModels(input: LoadModelsInput): Promise<Ll
         .eq("profile_id", profile.id)
         .maybeSingle();
       storedBaseUrl = data?.base_url ?? null;
-      if (data?.provider === provider && data.api_key_secret_id) {
+      if (
+        data?.api_key_secret_id &&
+        canReuseStoredKey(
+          { provider: data.provider, baseUrl: storedBaseUrl },
+          { provider, baseUrl: baseUrlInput || storedBaseUrl }
+        )
+      ) {
         const { data: storedKey } = await admin.rpc("get_user_llm_api_key", {
           p_profile_id: profile.id,
         });
@@ -124,20 +138,23 @@ export async function saveLlmSettings(_prev: LlmActionState, formData: FormData)
   const admin = createAdminClient();
   const { data: existing } = await admin
     .from("llm_settings")
-    .select("api_key, base_url")
+    .select("provider, api_key, base_url")
     .eq("id", true)
     .maybeSingle();
 
-  // Campo de chave em branco = manter a chave já salva (não sobrescreve com "").
-  // Base URL só é obrigatória (e usada) no provedor "compativel".
-  const apiKey = apiKeyInput || existing?.api_key || null;
-  const baseUrl =
-    provider === "compativel" ? baseUrlInput || existing?.base_url || null : baseUrlInput || null;
+  // Base URL só existe no provedor "compativel"; nos demais vale a do catálogo.
+  const baseUrl = provider === "compativel" ? baseUrlInput || existing?.base_url || null : null;
   if (provider === "compativel" && !baseUrl) {
     return {
       error: "Informe a Base URL do endpoint compatível (ex.: http://localhost:11434/v1/chat/completions).",
     };
   }
+
+  // Campo de chave em branco = manter a chave já salva, mas só se ela continuar
+  // indo para o mesmo provedor e endereço (ver canReuseStoredKey).
+  const reuse = canReuseStoredKey({ provider: existing?.provider, baseUrl: existing?.base_url }, { provider, baseUrl });
+  if (!apiKeyInput && existing?.api_key && !reuse) return { error: KEY_REQUIRED_ON_CHANGE };
+  const apiKey = apiKeyInput || (reuse ? existing?.api_key : null) || null;
 
   const { error } = await admin.from("llm_settings").upsert(
     {
@@ -174,18 +191,26 @@ export async function saveMyLlmSettings(_prev: LlmActionState, formData: FormDat
   const admin = createAdminClient();
   const { data: existing } = await admin
     .from("user_llm_settings")
-    .select("base_url")
+    .select("provider, base_url, api_key_secret_id")
     .eq("profile_id", profile.id)
     .maybeSingle();
 
-  // Chave em branco não toca no segredo já salvo no Vault. Base URL só é
-  // obrigatória no provedor "compativel".
-  const baseUrl =
-    provider === "compativel" ? baseUrlInput || existing?.base_url || null : baseUrlInput || null;
+  // Base URL só existe no provedor "compativel"; nos demais vale a do catálogo.
+  const baseUrl = provider === "compativel" ? baseUrlInput || existing?.base_url || null : null;
   if (provider === "compativel" && !baseUrl) {
     return {
       error: "Informe a Base URL do endpoint compatível (ex.: http://localhost:11434/v1/chat/completions).",
     };
+  }
+
+  // Chave em branco mantém o segredo do Vault só se ele continuar indo para o
+  // mesmo provedor e endereço.
+  if (
+    !apiKeyInput &&
+    existing?.api_key_secret_id &&
+    !canReuseStoredKey({ provider: existing.provider, baseUrl: existing.base_url }, { provider, baseUrl })
+  ) {
+    return { error: KEY_REQUIRED_ON_CHANGE };
   }
 
   const { error } = await admin.from("user_llm_settings").upsert(

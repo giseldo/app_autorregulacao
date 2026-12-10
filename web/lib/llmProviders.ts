@@ -100,3 +100,25 @@ export const DEFAULT_LLM_PROVIDER: LlmProvider = "groq";
 export function isLlmProvider(value: string): value is LlmProvider {
   return Object.hasOwn(LLM_PROVIDERS, value);
 }
+
+/** Base URL efetiva de uma configuração: só o provedor "compativel" usa uma URL
+ * própria; os demais sempre usam a URL fixa do catálogo acima. */
+export function effectiveBaseUrl(provider: LlmProvider, storedBaseUrl: string | null | undefined): string {
+  if (provider !== "compativel") return LLM_PROVIDERS[provider].baseUrl;
+  return (storedBaseUrl ?? "").trim().replace(/\/+$/, "");
+}
+
+/**
+ * Uma chave salva só pode ser reaproveitada (campo de chave em branco) se ela
+ * continuar indo para o MESMO lugar: mesmo provedor e, no "compativel", mesma
+ * Base URL. Sem isso, quem pode editar a configuração trocava o endpoint para
+ * um servidor próprio e recebia a chave salva — e as conversas — no
+ * cabeçalho Authorization de cada chamada.
+ */
+export function canReuseStoredKey(
+  stored: { provider: string | null | undefined; baseUrl: string | null | undefined },
+  next: { provider: LlmProvider; baseUrl: string | null | undefined }
+): boolean {
+  if (!stored.provider || !isLlmProvider(stored.provider) || stored.provider !== next.provider) return false;
+  return effectiveBaseUrl(stored.provider, stored.baseUrl) === effectiveBaseUrl(next.provider, next.baseUrl);
+}

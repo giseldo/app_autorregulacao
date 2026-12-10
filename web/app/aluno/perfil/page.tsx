@@ -10,8 +10,13 @@ const ROTULO_FONTE: Record<string, string> = {
   bootstrap: "⚠️ sem chave salva — bootstrap via GROQ_API_KEY (ou indisponível)",
 };
 
-export default async function AlunoPerfilPage() {
+export default async function AlunoPerfilPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ erro?: string }>;
+}) {
   const { profile } = await requireProfile("aluno");
+  const { erro } = await searchParams;
   const [aceiteEm, minha] = await Promise.all([consentedAt(profile.id), getMyLlmSettingsPublic(profile.id)]);
 
   return (
@@ -38,6 +43,15 @@ export default async function AlunoPerfilPage() {
           <h3>Tipo de perfil</h3>
         </div>
         <div className="card-body">
+          {erro === "professor_nao_autorizado" && (
+            <div className="alert alert-warning mb-3">
+              <span>🔒</span>
+              <div>
+                <strong>Seu e-mail ainda não está autorizado como professor(a).</strong> Você continua usando o app
+                como aluno(a). Peça ao responsável pela plataforma para incluir o seu e-mail na lista de professores.
+              </div>
+            </div>
+          )}
           <RoleSwitcher role="aluno" />
         </div>
       </div>

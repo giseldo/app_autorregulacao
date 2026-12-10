@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reconcileStudentByEmail } from "@/lib/roster";
+import { isProfessorEmailAllowed, safeNextPath } from "@/lib/professorAccess";
 
 // Troca o `code` do OAuth por uma sessão, garante que o profile exista com um
 // papel (aluno/professor) e, para professor, guarda o refresh_token do Google
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const requestedRole = url.searchParams.get("role");
-  const next = url.searchParams.get("next");
+  const next = safeNextPath(url.searchParams.get("next"));
   // ?switch=1 vem do "Trocar perfil" (components/RoleSwitcher.tsx), única
   // situação em que o papel pedido substitui o papel já salvo.
   const isSwitch = url.searchParams.get("switch") === "1";
@@ -36,12 +37,17 @@ export async function GET(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const roleFromRequest = requestedRole === "professor" ? "professor" : "aluno";
+  // O papel de professor não é mais escolha do usuário: só e-mails autorizados
+  // (lib/professorAccess.ts) recebem. Quem já é professor continua sendo.
+  const wantsProfessor = requestedRole === "professor";
+  const professorAllowed = existingProfile?.role === "professor" || isProfessorEmailAllowed(user.email);
+  const roleFromRequest = wantsProfessor && professorAllowed ? "professor" : "aluno";
   // O papel só é definido no primeiro login (a aba escolhida na tela de login).
   // Em logins seguintes, o papel já salvo prevalece — evita que clicar na aba
   // errada troque o perfil de alguém que já está em uso. A exceção é o fluxo
   // de troca de perfil, que pede o papel novo de propósito.
   const finalRole = isSwitch ? roleFromRequest : (existingProfile?.role ?? roleFromRequest);
+  const professorDenied = wantsProfessor && finalRole !== "professor";
 
   await admin.from("profiles").upsert({
     id: user.id,
@@ -67,6 +73,10 @@ export async function GET(request: Request) {
   // logado (course_roster / recommendations.roster_email).
   if (finalRole === "aluno" && user.email) {
     await reconcileStudentByEmail(user.id, user.email);
+  }
+
+  if (professorDenied) {
+    return NextResponse.redirect(new URL("/aluno/perfil?erro=professor_nao_autorizado", url.origin));
   }
 
   const destination = finalRole === "professor" ? "/professor/dashboard" : "/aluno";

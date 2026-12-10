@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { LLM_PROVIDERS, DEFAULT_LLM_PROVIDER, isLlmProvider, type LlmProvider } from "@/lib/llmProviders";
+import { LLM_PROVIDERS, DEFAULT_LLM_PROVIDER, effectiveBaseUrl, isLlmProvider, type LlmProvider } from "@/lib/llmProviders";
 
 export class LlmNotConfiguredError extends Error {
   constructor(message = "Chatbot indisponível: nenhuma chave de API configurada em Configurações.") {
@@ -41,7 +41,9 @@ async function buildSettings(
     // Fallback pro env var antigo (GROQ_API_KEY) enquanto não há chave salva —
     // mantém quem já tinha configurado via .env funcionando sem quebrar.
     apiKey: storedKey || (p === "groq" ? process.env.GROQ_API_KEY ?? null : null),
-    baseUrl: storedBaseUrl?.trim() || LLM_PROVIDERS[p].baseUrl || null,
+    // Só o "compativel" usa URL própria; os demais vão sempre para a URL do
+    // catálogo, mesmo que haja uma base_url antiga salva no banco.
+    baseUrl: effectiveBaseUrl(p, storedBaseUrl) || null,
   };
 }
 

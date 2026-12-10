@@ -26,6 +26,7 @@ npm run build    # build + typecheck — não precisa de env vars nem banco
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | **mesmo** OAuth Web Client configurado no painel do Supabase (Auth → Providers → Google). O app troca o refresh token guardado em `google_tokens` por access token a cada chamada ao Classroom, porque o Supabase descarta o `provider_token`. Redirect URI: `https://<projeto>.supabase.co/auth/v1/callback` |
 | `GROQ_API_KEY` | só bootstrap do chatbot Groq até existir chave salva (global em `llm_settings` ou pessoal em `user_llm_settings`) |
 | `CRON_SECRET` | só na Vercel; injetado automaticamente como `Authorization: Bearer` na rota do cron |
+| `PROFESSOR_EMAILS` / `PROFESSOR_EMAIL_DOMAINS` | quem pode receber o papel de professor (e-mails separados por vírgula / domínios inteiros). Sem nenhuma, ninguém novo vira professor; quem já é continua |
 
 ## Migrations
 
@@ -78,3 +79,5 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 | Cron não envia recomendações | `CRON_SECRET` ausente na Vercel, professor sem refresh token válido (refazer login), ou todos em cooldown |
 | Chatbot responde "indisponível" | Nenhuma chave salva em Configurações e `GROQ_API_KEY` vazia |
 | Atividades do Classroom aparecem sem os bimestres/tópicos | O professor fez login antes do escopo `classroom.topics.readonly`: sair e entrar de novo como professor. Se ainda faltar, incluir o escopo na tela de consentimento OAuth do Google Cloud |
+| Professor novo cai como aluno, com aviso "e-mail não autorizado" | Incluir o e-mail em `PROFESSOR_EMAILS` na Vercel, refazer o deploy e pedir para a pessoa usar "Trocar perfil" |
+| "Informe a chave de API de novo" ao salvar o chatbot | Provedor ou Base URL mudou: a chave salva só vale para o endereço em que foi cadastrada |
