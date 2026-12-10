@@ -4,6 +4,7 @@ import { getActiveCourse, getCourseOverview } from "@/lib/professorData";
 import { ALL_CONSTRUCTS } from "@/lib/mslq";
 import { pearson, type CorrelationResult } from "@/lib/stats";
 import { getCourseInteraction, topicCountKey, type CourseInteraction } from "@/lib/interactionData";
+import type { EvaluationColumn, TopicColumn } from "@/lib/classroomTopics";
 import { GoogleTokenMissingError } from "@/lib/google/classroom";
 import { BarChart } from "@/components/charts/BarChart";
 import { ClassroomBulkGradeButton } from "@/components/ClassroomBulkGradeButton";
@@ -30,6 +31,30 @@ function rateColor(rate: number) {
   if (rate >= 0.7) return "var(--secondary)";
   if (rate >= 0.4) return "#F59E0B";
   return "var(--danger)";
+}
+
+function fmtGrade(grade: number) {
+  return grade.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+}
+
+type TableColumn =
+  | { kind: "topic"; column: TopicColumn }
+  | { kind: "evaluation"; column: EvaluationColumn };
+
+/** Colunas por tópico da tabela por aluno, com o tópico das avaliações
+ * (AV1, AV2...) trocado por uma coluna com a nota de cada avaliação. */
+function studentTableColumns(topics: TopicColumn[], evaluations: EvaluationColumn[]): TableColumn[] {
+  const placed = new Set<string>();
+  const columns: TableColumn[] = topics.flatMap((column): TableColumn[] => {
+    const evs = evaluations.filter((e) => e.topicId === column.topicId);
+    if (!evs.length) return [{ kind: "topic", column }];
+    evs.forEach((e) => placed.add(e.id));
+    return evs.map((e) => ({ kind: "evaluation", column: e }));
+  });
+  for (const e of evaluations) {
+    if (!placed.has(e.id)) columns.push({ kind: "evaluation", column: e });
+  }
+  return columns;
 }
 
 function studentDeliveryRate(student: { turnedIn: number; pending: number }): number | null {
@@ -73,6 +98,8 @@ export default async function DashboardInteracaoPage() {
           (e instanceof Error ? e.message : "erro desconhecido") +
           " — se você logou antes desta função existir, saia e entre novamente como professor para autorizar o novo escopo de leitura de atividades.";
   }
+
+  const tableColumns = data ? studentTableColumns(data.topicColumns, data.evaluationColumns) : [];
 
   // Cruzamento com a autorregulação: os dois lados já existiam em telas
   // separadas. Aqui cada aluno vira um par (escore do construto, métrica de
@@ -377,11 +404,17 @@ export default async function DashboardInteracaoPage() {
                       <th>Entregues</th>
                       <th>Pendentes</th>
                       <th>Percentual entregue</th>
-                      {data.topicColumns.map((column) => (
-                        <th key={topicCountKey(column.topicId)} title={`Participação em ${column.name}`} className="topic-col">
-                          {column.shortName}
-                        </th>
-                      ))}
+                      {tableColumns.map((c) =>
+                        c.kind === "topic" ? (
+                          <th key={topicCountKey(c.column.topicId)} title={`Participação em ${c.column.name}`} className="topic-col">
+                            {c.column.shortName}
+                          </th>
+                        ) : (
+                          <th key={`av-${c.column.id}`} title={`Nota em ${c.column.title}`} className="topic-col">
+                            {c.column.label}
+                          </th>
+                        )
+                      )}
                       <th>Atrasos</th>
                       <th>Nota média</th>
                     </tr>
@@ -412,7 +445,31 @@ export default async function DashboardInteracaoPage() {
                               <span className="text-muted">—</span>
                             )}
                           </td>
-                          {data.topicColumns.map((column) => {
+                          {tableColumns.map((c) => {
+                            if (c.kind === "evaluation") {
+                              const ev = c.column;
+                              const result = s.evaluations[ev.id];
+                              const key = `av-${ev.id}`;
+                              if (result?.grade != null) {
+                                const color = ev.maxPoints ? rateColor(result.grade / ev.maxPoints) : undefined;
+                                return (
+                                  <td key={key} className="topic-col" title={`${ev.title}: nota ${fmtGrade(result.grade)}`}>
+                                    <strong style={{ color }}>{fmtGrade(result.grade)}</strong>
+                                    {ev.maxPoints ? <span className="topic-col-count">de {fmtGrade(ev.maxPoints)}</span> : null}
+                                  </td>
+                                );
+                              }
+                              return (
+                                <td key={key} className="topic-col" title={ev.title}>
+                                  {result?.turnedIn ? (
+                                    <span className="topic-col-count">entregue, sem nota</span>
+                                  ) : (
+                                    <span className="text-muted">—</span>
+                                  )}
+                                </td>
+                              );
+                            }
+                            const column = c.column;
                             const counts = s.byTopic[topicCountKey(column.topicId)];
                             if (!counts?.total) {
                               return (

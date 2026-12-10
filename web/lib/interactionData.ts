@@ -8,9 +8,11 @@ import {
   listTopics,
 } from "@/lib/google/classroom";
 import {
+  evaluationColumns,
   groupByTopic,
   topicColumns,
   topicKey,
+  type EvaluationColumn,
   type TopicColumn,
   type TopicGroup,
 } from "@/lib/classroomTopics";
@@ -22,6 +24,7 @@ export interface AssignmentInteraction {
   title: string;
   workType?: string;
   topicId: string | null;
+  maxPoints: number | null;
   dueDate: string | null;
   alternateLink?: string;
   turnedIn: number;
@@ -39,6 +42,8 @@ export interface StudentInteraction {
   /** Participação por tópico da turma (bimestres, avaliações), indexada pelo
    * topicId — "sem-topico" para atividades fora de um tópico. */
   byTopic: Record<string, { turnedIn: number; total: number }>;
+  /** Resultado em cada avaliação (AV1, AV2...), indexado pelo id da atividade. */
+  evaluations: Record<string, { grade: number | null; turnedIn: boolean }>;
 }
 
 /** Chave de byTopic para uma coluna de tópico. */
@@ -57,6 +62,9 @@ export interface CourseInteraction {
   /** Colunas por tópico da tabela "Interação por aluno", em ordem 1º → 4º
    * bimestre, depois Avaliações. Vazio quando a turma não tem tópicos. */
   topicColumns: TopicColumn[];
+  /** Avaliações AV1..AV4 (as que existirem), mostradas com a nota de cada
+   * aluno no lugar da coluna de participação do tópico delas. */
+  evaluationColumns: EvaluationColumn[];
   students: StudentInteraction[];
 }
 
@@ -93,6 +101,7 @@ export async function getCourseInteraction(
         title: w.title,
         workType: w.workType,
         topicId: w.topicId ?? null,
+        maxPoints: w.maxPoints ?? null,
         dueDate: fmtDueDate(w.dueDate),
         alternateLink: w.alternateLink,
         turnedIn: 0,
@@ -113,11 +122,17 @@ export async function getCourseInteraction(
         late: 0,
         avgGrade: null,
         byTopic: {},
+        evaluations: {},
         _gradeSum: 0,
         _gradeCount: 0,
       },
     ])
   );
+
+  const evaluations = evaluationColumns(
+    courseWork.map((w) => ({ id: w.id, title: w.title, topicId: w.topicId ?? null, maxPoints: w.maxPoints }))
+  );
+  const evaluationIds = new Set(evaluations.map((e) => e.id));
 
   let turnedInCount = 0;
   let lateCount = 0;
@@ -143,6 +158,9 @@ export async function getCourseInteraction(
         const counts = (student.byTopic[key] ??= { turnedIn: 0, total: 0 });
         counts.total += 1;
         if (isTurnedIn) counts.turnedIn += 1;
+      }
+      if (assignment && evaluationIds.has(assignment.id)) {
+        student.evaluations[assignment.id] = { grade: s.assignedGrade ?? null, turnedIn: isTurnedIn };
       }
       if (s.assignedGrade != null) {
         student._gradeSum += s.assignedGrade;
@@ -173,6 +191,7 @@ export async function getCourseInteraction(
     assignmentGroups: groupByTopic(assignments, topics),
     // Sem tópicos lidos (ex.: professor sem o escopo novo), não há colunas.
     topicColumns: topics.length ? topicColumns(topics, assignments) : [],
+    evaluationColumns: evaluations,
     students,
   };
 }

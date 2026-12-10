@@ -99,3 +99,43 @@ export function topicColumns(
 export function topicKey(topicId: string | null | undefined, topics: ClassroomTopic[]): string | null {
   return topicId && topics.some((topic) => topic.topicId === topicId) ? topicId : null;
 }
+
+export type EvaluationColumn = {
+  /** id da atividade (courseWork) da avaliação. */
+  id: string;
+  /** "AV1", "AV2"... */
+  label: string;
+  title: string;
+  topicId: string | null;
+  maxPoints: number | null;
+};
+
+/** Número da avaliação no título da atividade ("AV3 - 02/10 - Avaliação" → 3). */
+export function evaluationNumber(title: string): number | null {
+  const match = title.match(/^\s*AV\s*0*(\d+)\b/i);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Atividades de avaliação (título começando com "AV1", "AV2"...), em ordem
+ * crescente — AV1, AV2, AV3 e AV4 se existir —, para a tabela por aluno mostrar
+ * a nota de cada uma. Se houver duas atividades com o mesmo número, fica a
+ * primeira da lista.
+ */
+export function evaluationColumns(
+  items: { id: string; title: string; topicId?: string | null; maxPoints?: number | null }[]
+): EvaluationColumn[] {
+  const byNumber = new Map<number, EvaluationColumn>();
+  for (const item of items) {
+    const n = evaluationNumber(item.title);
+    if (n === null || byNumber.has(n)) continue;
+    byNumber.set(n, {
+      id: item.id,
+      label: `AV${n}`,
+      title: item.title,
+      topicId: item.topicId ?? null,
+      maxPoints: item.maxPoints ?? null,
+    });
+  }
+  return [...byNumber.entries()].sort(([a], [b]) => a - b).map(([, column]) => column);
+}
