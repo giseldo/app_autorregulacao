@@ -76,6 +76,7 @@ h4 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: neo-mood-pop 0.45s ease;
 }
 .neo-chat-close {
   position: absolute;
@@ -173,6 +174,17 @@ h4 {
   width: 46px;
   height: 46px;
   border: 2px solid rgba(255, 255, 255, 0.8);
+}
+/* Pose sorteada a cada abertura do chat. */
+.neo-chat-header-pose {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: #fff;
+  object-fit: cover;
+  animation: neo-pose-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .neo-chat-prompt-toggle {
   flex: none;
@@ -300,6 +312,22 @@ h4 {
   padding: 0;
 }
 
+@keyframes neo-mood-pop {
+  0% { transform: scale(0.82) rotate(-6deg); opacity: 0.4; }
+  60% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes neo-pose-in {
+  from { transform: translateY(8px) rotate(-8deg) scale(0.85); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes neo-thinking {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-8deg); }
+}
+.neo-chat-message-avatar.is-thinking {
+  animation: neo-thinking 1.2s ease-in-out infinite;
+}
 @keyframes neo-panel-in {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -330,6 +358,9 @@ h4 {
 
 @media (prefers-reduced-motion: reduce) {
   .neo-chat-launcher,
+  .neo-chat-launcher-image,
+  .neo-chat-header-pose,
+  .neo-chat-message-avatar.is-thinking,
   .neo-chat-panel,
   .neo-chat-nudge {
     animation: none;

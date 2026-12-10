@@ -3,10 +3,13 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChatMarkdown } from "./ChatMarkdown";
+import { NEO_MOOD_KEYS, NEO_MOODS, NEO_POSES, moodForReply, randomItem, type NeoMood } from "@/lib/neoMascot";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
+  /** Expressão da Neo ao lado desta resposta. */
+  mood?: NeoMood;
 }
 
 interface PromptMessage {
@@ -14,7 +17,8 @@ interface PromptMessage {
   content: string;
 }
 
-const NEO_AVATAR = "/images/neo-avatar.png";
+/** Troca a expressão do botão flutuante de tempos em tempos. */
+const MOOD_INTERVAL_MS = 9000;
 const TIP_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 const STUDY_TIPS = [
   "Comece pequeno: escolha uma tarefa e estude por 15 minutos sem interrupções. Depois, decida se quer continuar.",
@@ -57,8 +61,12 @@ export function Chatbot({
 }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: greetingFor(role, profileName) },
+    { role: "assistant", content: greetingFor(role, profileName), mood: "animado" },
   ]);
+  // Estado inicial fixo para o HTML do servidor bater com o do cliente;
+  // o sorteio só começa depois de montar.
+  const [launcherMood, setLauncherMood] = useState<NeoMood>("animado");
+  const [poseIndex, setPoseIndex] = useState(0);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +74,14 @@ export function Chatbot({
   const [lastPrompt, setLastPrompt] = useState<PromptMessage[] | null>(null);
   const [showNudge, setShowNudge] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) return;
+    const timer = window.setInterval(() => {
+      setLauncherMood((current) => randomItem(NEO_MOOD_KEYS, current));
+    }, MOOD_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [open]);
 
   useEffect(() => {
     if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -101,9 +117,11 @@ export function Chatbot({
         {
           role: "assistant",
           content: `💡 Recomendação da Neo: ${tip}\n\nSe quiser, posso adaptar essa ideia à matéria que você vai estudar.`,
+          mood: "determinado",
         },
       ]);
       setShowNudge(true);
+      setLauncherMood("determinado");
       try {
         window.localStorage.setItem(storageKey, String(Date.now()));
       } catch {
@@ -114,12 +132,18 @@ export function Chatbot({
     return () => window.clearTimeout(timer);
   }, [profileId, role]);
 
+  function shufflePose() {
+    setPoseIndex((current) => NEO_POSES.indexOf(randomItem(NEO_POSES, NEO_POSES[current])));
+  }
+
   function toggleChat() {
+    if (!open) shufflePose();
     setOpen((current) => !current);
     setShowNudge(false);
   }
 
   function openChat() {
+    if (!open) shufflePose();
     setOpen(true);
     setShowNudge(false);
   }
@@ -143,7 +167,7 @@ export function Chatbot({
       const json = await res.json();
       if (json.promptSent) setLastPrompt(json.promptSent);
       if (!res.ok) throw new Error(json.error ?? "Falha ao falar com a Neo.");
-      setMessages([...next, { role: "assistant", content: json.reply }]);
+      setMessages([...next, { role: "assistant", content: json.reply, mood: moodForReply(json.reply) }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao falar com a Neo.");
     } finally {
@@ -166,7 +190,16 @@ export function Chatbot({
         aria-expanded={open}
         className={`neo-chat-launcher${open ? " is-open" : ""}`}
       >
-        <Image src={NEO_AVATAR} alt="" width={72} height={72} sizes="64px" className="neo-chat-launcher-image" />
+        <Image
+          key={launcherMood}
+          src={NEO_MOODS[launcherMood].src}
+          alt=""
+          title={NEO_MOODS[launcherMood].label}
+          width={72}
+          height={72}
+          sizes="64px"
+          className="neo-chat-launcher-image"
+        />
         {open && <span className="neo-chat-close" aria-hidden="true">×</span>}
         {showNudge && !open && <span className="neo-chat-unread" aria-hidden="true" />}
       </button>
@@ -175,7 +208,15 @@ export function Chatbot({
         <section className="neo-chat-panel" role="dialog" aria-label="Conversa com a Neo">
           <header className="neo-chat-header">
             <div className="neo-chat-identity">
-              <Image src={NEO_AVATAR} alt="Neo" width={48} height={48} sizes="44px" className="neo-chat-header-avatar" />
+              <Image
+                key={poseIndex}
+                src={NEO_POSES[poseIndex].src}
+                alt={NEO_POSES[poseIndex].label}
+                width={64}
+                height={64}
+                sizes="56px"
+                className="neo-chat-header-pose"
+              />
               <div>
                 <strong>Neo</strong>
                 <span>Sua companheira de estudos</span>
@@ -216,7 +257,15 @@ export function Chatbot({
             {messages.map((message, index) => (
               <div key={index} className={`neo-chat-message-row is-${message.role}`}>
                 {message.role === "assistant" && (
-                  <Image src={NEO_AVATAR} alt="" width={32} height={32} sizes="28px" className="neo-chat-message-avatar" />
+                  <Image
+                    src={NEO_MOODS[message.mood ?? "animado"].src}
+                    alt=""
+                    title={NEO_MOODS[message.mood ?? "animado"].label}
+                    width={32}
+                    height={32}
+                    sizes="28px"
+                    className="neo-chat-message-avatar"
+                  />
                 )}
                 <div className="neo-chat-message">
                   {message.role === "assistant" ? <ChatMarkdown text={message.content} /> : message.content}
@@ -225,7 +274,14 @@ export function Chatbot({
             ))}
             {loading && (
               <div className="neo-chat-message-row is-assistant">
-                <Image src={NEO_AVATAR} alt="" width={32} height={32} sizes="28px" className="neo-chat-message-avatar" />
+                <Image
+                  src={NEO_MOODS.pensativo.src}
+                  alt=""
+                  width={32}
+                  height={32}
+                  sizes="28px"
+                  className="neo-chat-message-avatar is-thinking"
+                />
                 <div className="neo-chat-typing">Neo está digitando…</div>
               </div>
             )}
