@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { ChatMarkdown } from "./ChatMarkdown";
 
 interface Message {
   role: "user" | "assistant";
@@ -217,7 +218,9 @@ export function Chatbot({
                 {message.role === "assistant" && (
                   <Image src={NEO_AVATAR} alt="" width={32} height={32} sizes="28px" className="neo-chat-message-avatar" />
                 )}
-                <div className="neo-chat-message">{message.content}</div>
+                <div className="neo-chat-message">
+                  {message.role === "assistant" ? <ChatMarkdown text={message.content} /> : message.content}
+                </div>
               </div>
             ))}
             {loading && (

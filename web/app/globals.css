@@ -2793,3 +2793,39 @@ html:has(.lp) {
   font-size: 11px;
   color: var(--text-muted);
 }
+
+/* Respostas da Neo em Markdown (components/ChatMarkdown.tsx). */
+.neo-chat-message-row.is-assistant .neo-chat-message {
+  white-space: normal;
+}
+.chat-md > * + * {
+  margin-top: 8px;
+}
+.chat-md ul,
+.chat-md ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.chat-md ul {
+  list-style: disc;
+}
+.chat-md ol {
+  list-style: decimal;
+}
+.chat-md li + li {
+  margin-top: 4px;
+}
+.chat-md li::marker {
+  color: var(--primary);
+}
+.chat-md strong,
+.chat-md-heading {
+  font-weight: 700;
+}
+.chat-md code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #f1f0fb;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}
