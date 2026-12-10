@@ -800,6 +800,17 @@ textarea.form-control {
   padding: 14px 10px;
   overflow-y: auto;
 }
+.nav-section + .nav-section {
+  margin-top: 14px;
+}
+.nav-section-title {
+  padding: 0 12px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
 .nav-item {
   display: flex;
   align-items: center;

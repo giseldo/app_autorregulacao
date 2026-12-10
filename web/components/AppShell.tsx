@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import type { Profile } from "@/lib/supabase/types";
-import { SidebarNav, type NavItem } from "./SidebarNav";
+import { SidebarNav, type NavSection } from "./SidebarNav";
 import { Chatbot } from "./Chatbot";
 
 function initialsOf(name: string) {
@@ -16,13 +16,14 @@ function initialsOf(name: string) {
 
 export function AppShell({
   profile,
-  navItems,
+  navSections,
   courseName,
   courseSwitcher,
   children,
 }: {
   profile: Profile;
-  navItems: NavItem[];
+  /** Menu da barra lateral, dividido em seções com título. */
+  navSections: NavSection[];
   /** Turma do Google Classroom em uso, mostrada no topo da sidebar. */
   courseName?: string | null;
   /** Seletor de turma (só passado quando o professor tem mais de uma turma
@@ -75,7 +76,7 @@ export function AppShell({
           </div>
         </details>
 
-        <SidebarNav items={navItems} />
+        <SidebarNav sections={navSections} />
       </nav>
       <main className="main-content">{children}</main>
       <Chatbot
