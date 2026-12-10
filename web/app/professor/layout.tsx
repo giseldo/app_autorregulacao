@@ -17,24 +17,24 @@ export default async function ProfessorLayout({ children }: { children: ReactNod
     {
       title: "Painéis",
       items: [
-        { href: "/professor/dashboard", icon: "📊", label: "Dashboard Autorregulação" },
-        { href: "/professor/dashboard-interacao", icon: "🤝", label: "Dashboard Interação" },
-        { href: "/professor/dashboard-consolidado", icon: "🧭", label: "Dashboard Consolidado" },
+        { href: "/professor/dashboard", icon: "📊", label: "Autorregulação da turma" },
+        { href: "/professor/dashboard-interacao", icon: "🤝", label: "Participação no Classroom" },
+        { href: "/professor/dashboard-consolidado", icon: "🧭", label: "Antes × depois" },
       ],
     },
     {
       title: "Turma e alunos",
       items: [
         { href: "/professor/alunos", icon: "👥", label: "Alunos" },
-        { href: "/professor/enviar-sugestao", icon: "✉️", label: "Enviar Recomendação" },
-        { href: "/professor/turma", icon: "🏫", label: "Turma" },
+        { href: "/professor/enviar-sugestao", icon: "✉️", label: "Nova recomendação" },
+        { href: "/professor/turma", icon: "🏫", label: "Sincronizar turma" },
       ],
     },
     {
       title: "Coleta",
       items: [
-        { href: "/professor/rodadas", icon: "📅", label: "Rodadas de Aplicação" },
-        { href: "/professor/importar", icon: "📥", label: "Importar Questionário" },
+        { href: "/professor/rodadas", icon: "📅", label: "Rodadas" },
+        { href: "/professor/importar", icon: "📥", label: "Importar planilha" },
       ],
     },
   ];

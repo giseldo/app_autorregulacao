@@ -47,36 +47,40 @@ export function AppShell({
             courseName && <div className="sidebar-course">🏫 {courseName}</div>
           )}
         </div>
-        <details className="sidebar-user-menu">
-          <summary className="sidebar-user" aria-label={`Abrir menu de ${profile.name}`}>
-            <div className={`avatar avatar-${isTeacher ? "teacher" : "student"}`}>
-              {initialsOf(profile.name)}
-            </div>
-            <div className="user-info">
-              <div className="name">{profile.name}</div>
-              <div className="email">{profile.email}</div>
-            </div>
-            <span className="user-menu-chevron" aria-hidden="true">⌄</span>
-          </summary>
-          <div className="user-menu-popover">
-            <Link href={profileHref} className="user-menu-item">
-              <span aria-hidden="true">⚙️</span>
-              {profileLabel}
-            </Link>
-            <Link href="/sobre" className="user-menu-item">
-              <span aria-hidden="true">ℹ️</span>
-              Sobre o sistema
-            </Link>
-            <form action={signOut}>
-              <button type="submit" className="user-menu-item user-menu-signout">
-                <span aria-hidden="true">↪</span>
-                Sair
-              </button>
-            </form>
-          </div>
-        </details>
-
         <SidebarNav sections={navSections} />
+
+        {/* Conta no rodapé da barra: a turma ativa fica sozinha no topo, como
+            contexto da página, e o menu do usuário abre para cima. */}
+        <div className="sidebar-account">
+          <details className="sidebar-user-menu">
+            <summary className="sidebar-user" aria-label={`Abrir menu de ${profile.name}`}>
+              <div className={`avatar avatar-${isTeacher ? "teacher" : "student"}`}>
+                {initialsOf(profile.name)}
+              </div>
+              <div className="user-info">
+                <div className="name">{profile.name}</div>
+                <div className="email">{profile.email}</div>
+              </div>
+              <span className="user-menu-chevron" aria-hidden="true" />
+            </summary>
+            <div className="user-menu-popover">
+              <Link href={profileHref} className="user-menu-item">
+                <span aria-hidden="true">⚙️</span>
+                {profileLabel}
+              </Link>
+              <Link href="/sobre" className="user-menu-item">
+                <span aria-hidden="true">ℹ️</span>
+                Sobre o sistema
+              </Link>
+              <form action={signOut}>
+                <button type="submit" className="user-menu-item user-menu-signout">
+                  <span aria-hidden="true">↪</span>
+                  Sair
+                </button>
+              </form>
+            </div>
+          </details>
+        </div>
       </nav>
       <main className="main-content">{children}</main>
       <Chatbot
