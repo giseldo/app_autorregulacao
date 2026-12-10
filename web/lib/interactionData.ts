@@ -5,7 +5,9 @@ import {
   listCourseWork,
   listAllStudentSubmissions,
   listAnnouncements,
+  listTopics,
 } from "@/lib/google/classroom";
+import { groupByTopic, type TopicGroup } from "@/lib/classroomTopics";
 
 const TURNED_IN_STATES = new Set(["TURNED_IN", "RETURNED"]);
 
@@ -13,6 +15,7 @@ export interface AssignmentInteraction {
   id: string;
   title: string;
   workType?: string;
+  topicId: string | null;
   dueDate: string | null;
   alternateLink?: string;
   turnedIn: number;
@@ -37,6 +40,8 @@ export interface CourseInteraction {
   lateCount: number;
   submissionRate: number;
   assignments: AssignmentInteraction[];
+  /** As mesmas atividades, agrupadas pelos tópicos da turma no Classroom. */
+  assignmentGroups: TopicGroup<AssignmentInteraction>[];
   students: StudentInteraction[];
 }
 
@@ -54,10 +59,11 @@ export async function getCourseInteraction(
   googleCourseId: string
 ): Promise<CourseInteraction> {
   const token = await getTeacherAccessToken(teacherId);
-  const [courseWork, submissions, announcements] = await Promise.all([
+  const [courseWork, submissions, announcements, topics] = await Promise.all([
     listCourseWork(token, googleCourseId),
     listAllStudentSubmissions(token, googleCourseId),
     listAnnouncements(token, googleCourseId),
+    listTopics(token, googleCourseId),
   ]);
 
   const supabase = await createClient();
@@ -71,6 +77,7 @@ export async function getCourseInteraction(
         id: w.id,
         title: w.title,
         workType: w.workType,
+        topicId: w.topicId ?? null,
         dueDate: fmtDueDate(w.dueDate),
         alternateLink: w.alternateLink,
         turnedIn: 0,
@@ -132,6 +139,7 @@ export async function getCourseInteraction(
     lateCount,
     submissionRate: submissions.length ? turnedInCount / submissions.length : 0,
     assignments,
+    assignmentGroups: groupByTopic(assignments, topics),
     students,
   };
 }

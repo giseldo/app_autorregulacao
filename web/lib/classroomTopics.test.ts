@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { groupByTopic, NO_TOPIC_NAME } from "./classroomTopics";
+
+const topics = [
+  { topicId: "b1", name: "Atividades 1º Bimestre", updateTime: "2026-03-01T00:00:00Z" },
+  { topicId: "av", name: "Avaliações", updateTime: "2026-09-01T00:00:00Z" },
+  { topicId: "b2", name: "Atividades 2º Bimestre", updateTime: "2026-06-01T00:00:00Z" },
+  { topicId: "b3", name: "Atividades 3º Bimestre", updateTime: "2026-08-01T00:00:00Z" },
+];
+
+describe("groupByTopic", () => {
+  it("agrupa na ordem do Classroom e descarta tópicos vazios", () => {
+    const groups = groupByTopic(
+      [
+        { id: "a6", topicId: "b1" },
+        { id: "av1", topicId: "av" },
+        { id: "a7", topicId: "b1" },
+        { id: "b1", topicId: "b2" },
+      ],
+      topics
+    );
+
+    expect(groups.map((g) => g.name)).toEqual(["Avaliações", "Atividades 2º Bimestre", "Atividades 1º Bimestre"]);
+    expect(groups[2].items.map((i) => i.id)).toEqual(["a6", "a7"]);
+  });
+
+  it("põe atividades sem tópico, ou com tópico desconhecido, no grupo Sem tópico, primeiro", () => {
+    const groups = groupByTopic(
+      [
+        { id: "x", topicId: "b2" },
+        { id: "y" },
+        { id: "z", topicId: "apagado" },
+      ],
+      topics
+    );
+
+    expect(groups[0]).toMatchObject({ topicId: null, name: NO_TOPIC_NAME });
+    expect(groups[0].items.map((i) => i.id)).toEqual(["y", "z"]);
+  });
+
+  it("sem tópicos carregados, devolve um único grupo com tudo", () => {
+    const groups = groupByTopic([{ id: "a", topicId: "b1" }, { id: "b" }], []);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].items).toHaveLength(2);
+  });
+});

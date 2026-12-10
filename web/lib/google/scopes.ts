@@ -15,4 +15,7 @@ export const TEACHER_SCOPES = [
   // Dashboard Interação: ler atividades/entregas e lançar/devolver notas em lote.
   "https://www.googleapis.com/auth/classroom.coursework.students",
   "https://www.googleapis.com/auth/classroom.announcements.readonly",
+  // Tópicos da turma ("Atividades 1º Bimestre", "Avaliações"), para agrupar
+  // as atividades como o Classroom agrupa.
+  "https://www.googleapis.com/auth/classroom.topics.readonly",
 ].join(" ");

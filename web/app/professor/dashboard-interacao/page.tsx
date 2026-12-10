@@ -225,46 +225,71 @@ export default async function DashboardInteracaoPage() {
                   <h3>Atividades</h3>
                 </div>
                 <div className="card-body" style={{ padding: 0 }}>
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Título</th>
-                        <th>Prazo</th>
-                        <th>Entregues</th>
-                        <th>% entrega</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.assignments.map((a) => (
-                        <tr key={a.id}>
-                          <td>
-                            {a.alternateLink ? (
-                              <a href={a.alternateLink} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>
-                                {a.title}
-                              </a>
-                            ) : (
-                              a.title
-                            )}
-                          </td>
-                          <td>{fmtDate(a.dueDate)}</td>
-                          <td>
-                            {a.turnedIn}/{a.total}
-                          </td>
-                          <td>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <div className="progress-bar" style={{ width: 80 }}>
-                                <div
-                                  className="progress-fill"
-                                  style={{ width: `${(a.rate * 100).toFixed(0)}%`, background: rateColor(a.rate) }}
-                                />
-                              </div>
-                              <span className="text-xs text-muted">{(a.rate * 100).toFixed(0)}%</span>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="topic-groups">
+                    {data.assignmentGroups.map((group) => {
+                      const turnedIn = group.items.reduce((sum, a) => sum + a.turnedIn, 0);
+                      const total = group.items.reduce((sum, a) => sum + a.total, 0);
+                      const table = (
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Título</th>
+                              <th>Prazo</th>
+                              <th>Entregues</th>
+                              <th>% entrega</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {group.items.map((a) => (
+                              <tr key={a.id}>
+                                <td>
+                                  {a.alternateLink ? (
+                                    <a href={a.alternateLink} target="_blank" rel="noreferrer" style={{ color: "var(--primary)" }}>
+                                      {a.title}
+                                    </a>
+                                  ) : (
+                                    a.title
+                                  )}
+                                </td>
+                                <td>{fmtDate(a.dueDate)}</td>
+                                <td>
+                                  {a.turnedIn}/{a.total}
+                                </td>
+                                <td>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <div className="progress-bar" style={{ width: 80 }}>
+                                      <div
+                                        className="progress-fill"
+                                        style={{ width: `${(a.rate * 100).toFixed(0)}%`, background: rateColor(a.rate) }}
+                                      />
+                                    </div>
+                                    <span className="text-xs text-muted">{(a.rate * 100).toFixed(0)}%</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      );
+
+                      // Turma sem tópicos no Classroom: lista única, sem cabeçalho de grupo.
+                      if (data.assignmentGroups.length === 1 && group.topicId === null) return <div key="all">{table}</div>;
+
+                      return (
+                        <details key={group.topicId ?? "sem-topico"} className="topic-group" open>
+                          <summary className="topic-group-summary">
+                            <span className="topic-group-name">{group.name}</span>
+                            <span className="topic-group-count">
+                              {group.items.length} atividade{group.items.length === 1 ? "" : "s"}
+                              {total > 0 ? ` · ${Math.round((turnedIn / total) * 100)}% entregue` : ""}
+                            </span>
+                            <span className="topic-group-chevron" aria-hidden="true">⌄</span>
+                          </summary>
+                          {table}
+                        </details>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </>

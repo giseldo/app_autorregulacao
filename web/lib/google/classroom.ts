@@ -97,6 +97,8 @@ export interface GoogleCourseWork {
   individualStudentsOptions?: { studentIds?: string[] };
   maxPoints?: number;
   creationTime?: string;
+  /** Tópico da turma em que a atividade está (bimestre, avaliações...). */
+  topicId?: string;
   dueDate?: { year: number; month: number; day: number };
   alternateLink?: string;
 }
@@ -217,6 +219,24 @@ export async function listStudentSubmissionsForUser(
     `/courses/${courseId}/courseWork/-/studentSubmissions?userId=${encodeURIComponent(userId)}`,
     "studentSubmissions"
   );
+}
+
+export interface GoogleTopic {
+  topicId: string;
+  name: string;
+  updateTime?: string;
+}
+
+/** Tópicos da turma. Não derruba a tela se falhar: um professor que fez login
+ * antes de o escopo classroom.topics.readonly existir ainda não tem permissão,
+ * e aí as atividades só aparecem sem agrupamento até ele entrar de novo. */
+export async function listTopics(accessToken: string, courseId: string): Promise<GoogleTopic[]> {
+  try {
+    return await listAllPages<GoogleTopic>(accessToken, `/courses/${courseId}/topics`, "topic");
+  } catch (error) {
+    console.warn("Não foi possível ler os tópicos da turma no Classroom:", error);
+    return [];
+  }
 }
 
 export async function listAnnouncements(accessToken: string, courseId: string): Promise<GoogleAnnouncement[]> {

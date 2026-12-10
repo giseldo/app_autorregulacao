@@ -7,6 +7,7 @@ import {
   listAnnouncements,
   listCourseWork,
   listStudentSubmissionsForUser,
+  listTopics,
 } from "@/lib/google/classroom";
 import {
   calculateStudentClassroomMetrics,
@@ -71,16 +72,18 @@ export async function getStudentClassroomDashboard({
   }
 
   try {
-    const [courseWork, submissions, announcements] = await Promise.all([
+    const [courseWork, submissions, announcements, topics] = await Promise.all([
       listCourseWork(token, course.google_course_id),
       listStudentSubmissionsForUser(token, course.google_course_id, rosterMember.google_user_id),
       listAnnouncements(token, course.google_course_id),
+      listTopics(token, course.google_course_id),
     ]);
 
     return calculateStudentClassroomMetrics({
       courseWork,
       submissions,
       announcements,
+      topics,
       studentGoogleId: rosterMember.google_user_id,
     });
   } catch {

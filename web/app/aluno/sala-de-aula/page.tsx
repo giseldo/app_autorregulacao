@@ -188,7 +188,7 @@ export default async function StudentClassroomDashboardPage() {
             <div className="alert alert-warning mb-4">
               <span>🚨</span>
               <div>
-                Você tem <strong>{data.overdueCount} atividade(s) atrasada(s)</strong>. Elas aparecem primeiro na lista para facilitar sua organização.
+                Você tem <strong>{data.overdueCount} atividade(s) atrasada(s)</strong>. Dentro de cada tópico, elas aparecem primeiro na lista para facilitar sua organização.
               </div>
             </div>
           )}
@@ -207,53 +207,78 @@ export default async function StudentClassroomDashboardPage() {
                 <p>Nenhuma atividade publicada foi atribuída a você nesta turma.</p>
               </div>
             ) : (
-              <div className="classroom-table-wrap">
-                <table className="data-table classroom-table">
-                  <thead>
-                    <tr>
-                      <th>Atividade</th>
-                      <th>Prazo</th>
-                      <th>Situação</th>
-                      <th>Nota do professor</th>
-                      <th>Última interação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.activities.map((activity) => (
-                      <tr key={activity.submissionId}>
-                        <td>
-                          <div className="classroom-activity-title">
-                            {activity.alternateLink ? (
-                              <a href={activity.alternateLink} target="_blank" rel="noreferrer">
-                                {activity.title} ↗
-                              </a>
-                            ) : (
-                              <strong>{activity.title}</strong>
-                            )}
-                            <span>{activity.workType ? WORK_TYPE_LABEL[activity.workType] ?? activity.workType : "Atividade"}</span>
-                          </div>
-                        </td>
-                        <td>{fmtDate(activity.dueDate)}</td>
-                        <td>
-                          <span className={`classroom-status classroom-status-${activity.status}`}>
-                            {STATUS_LABEL[activity.status]}
-                          </span>
-                        </td>
-                        <td>
-                          {activity.assignedGrade !== null ? (
-                            <strong>
-                              {activity.assignedGrade}
-                              {activity.maxPoints !== null ? ` / ${activity.maxPoints}` : ""}
-                            </strong>
-                          ) : (
-                            <span className="text-muted">Ainda não corrigida</span>
-                          )}
-                        </td>
-                        <td>{fmtDateTime(activity.updatedAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="topic-groups">
+                {data.activityGroups.map((group) => {
+                  const delivered = group.items.filter(
+                    (activity) => activity.status === "entregue" || activity.status === "entregue_atraso"
+                  ).length;
+                  const table = (
+                    <div className="classroom-table-wrap">
+                      <table className="data-table classroom-table">
+                        <thead>
+                          <tr>
+                            <th>Atividade</th>
+                            <th>Prazo</th>
+                            <th>Situação</th>
+                            <th>Nota do professor</th>
+                            <th>Última interação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.items.map((activity) => (
+                            <tr key={activity.submissionId}>
+                              <td>
+                                <div className="classroom-activity-title">
+                                  {activity.alternateLink ? (
+                                    <a href={activity.alternateLink} target="_blank" rel="noreferrer">
+                                      {activity.title} ↗
+                                    </a>
+                                  ) : (
+                                    <strong>{activity.title}</strong>
+                                  )}
+                                  <span>{activity.workType ? WORK_TYPE_LABEL[activity.workType] ?? activity.workType : "Atividade"}</span>
+                                </div>
+                              </td>
+                              <td>{fmtDate(activity.dueDate)}</td>
+                              <td>
+                                <span className={`classroom-status classroom-status-${activity.status}`}>
+                                  {STATUS_LABEL[activity.status]}
+                                </span>
+                              </td>
+                              <td>
+                                {activity.assignedGrade !== null ? (
+                                  <strong>
+                                    {activity.assignedGrade}
+                                    {activity.maxPoints !== null ? ` / ${activity.maxPoints}` : ""}
+                                  </strong>
+                                ) : (
+                                  <span className="text-muted">Ainda não corrigida</span>
+                                )}
+                              </td>
+                              <td>{fmtDateTime(activity.updatedAt)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+
+                  // Turma sem tópicos no Classroom: lista única, sem cabeçalho de grupo.
+                  if (data.activityGroups.length === 1 && group.topicId === null) return <div key="all">{table}</div>;
+
+                  return (
+                    <details key={group.topicId ?? "sem-topico"} className="topic-group" open>
+                      <summary className="topic-group-summary">
+                        <span className="topic-group-name">{group.name}</span>
+                        <span className="topic-group-count">
+                          {delivered}/{group.items.length} entregue{group.items.length === 1 ? "" : "s"}
+                        </span>
+                        <span className="topic-group-chevron" aria-hidden="true">⌄</span>
+                      </summary>
+                      {table}
+                    </details>
+                  );
+                })}
               </div>
             )}
           </section>

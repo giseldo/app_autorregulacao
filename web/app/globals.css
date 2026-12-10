@@ -2556,3 +2556,52 @@ html:has(.lp) {
   .classroom-kpi-grid { grid-template-columns: 1fr; }
   .classroom-announcement { align-items: flex-start; flex-direction: column; }
 }
+
+/* Atividades agrupadas pelos tópicos do Classroom (bimestres, avaliações). */
+.topic-group + .topic-group {
+  border-top: 1px solid var(--border);
+}
+.topic-group-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.15s;
+}
+.topic-group-summary::-webkit-details-marker {
+  display: none;
+}
+.topic-group-summary:hover {
+  background: var(--bg);
+}
+.topic-group-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.topic-group-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.topic-group-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.topic-group-chevron {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.topic-group[open] .topic-group-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic-group-summary,
+  .topic-group-chevron {
+    transition: none;
+  }
+}

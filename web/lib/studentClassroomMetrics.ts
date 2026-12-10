@@ -1,4 +1,5 @@
 import { localDateKey } from "@/lib/studentSchedule";
+import { groupByTopic, type ClassroomTopic, type TopicGroup } from "@/lib/classroomTopics";
 
 const DELIVERED_STATES = new Set(["TURNED_IN", "RETURNED"]);
 
@@ -8,6 +9,7 @@ export type ClassroomWorkInput = {
   workType?: string;
   state?: string;
   maxPoints?: number;
+  topicId?: string;
   dueDate?: { year: number; month: number; day: number };
   alternateLink?: string;
 };
@@ -42,6 +44,7 @@ export type StudentClassroomActivity = {
   submissionId: string;
   title: string;
   workType: string | null;
+  topicId: string | null;
   dueDate: string | null;
   alternateLink: string | null;
   status: StudentClassroomActivityStatus;
@@ -68,6 +71,8 @@ export type StudentClassroomMetrics = {
   classroomGradeAverage: number | null;
   totalAnnouncements: number;
   activities: StudentClassroomActivity[];
+  /** As mesmas atividades, agrupadas pelos tópicos da turma no Classroom. */
+  activityGroups: TopicGroup<StudentClassroomActivity>[];
   announcements: StudentClassroomAnnouncement[];
 };
 
@@ -91,12 +96,14 @@ export function calculateStudentClassroomMetrics({
   courseWork,
   submissions,
   announcements,
+  topics = [],
   studentGoogleId,
   now = new Date(),
 }: {
   courseWork: ClassroomWorkInput[];
   submissions: ClassroomSubmissionInput[];
   announcements: ClassroomAnnouncementInput[];
+  topics?: ClassroomTopic[];
   studentGoogleId: string;
   now?: Date;
 }): StudentClassroomMetrics {
@@ -126,6 +133,7 @@ export function calculateStudentClassroomMetrics({
         submissionId: submission.id,
         title: work.title,
         workType: work.workType ?? null,
+        topicId: work.topicId ?? null,
         dueDate,
         alternateLink: work.alternateLink ?? null,
         status,
@@ -178,6 +186,7 @@ export function calculateStudentClassroomMetrics({
       : null,
     totalAnnouncements: visibleAnnouncements.length,
     activities,
+    activityGroups: groupByTopic(activities, topics),
     announcements: visibleAnnouncements.slice(0, 5).map((announcement) => ({
       id: announcement.id,
       text: announcement.text?.trim() || "Aviso sem texto",

@@ -77,3 +77,4 @@ Aplicar **em ordem numérica** no projeto Supabase (`SQL Editor`, um arquivo por
 | Erro 400 ao abrir perfil de aluno importado | Já tratado (`decodeURIComponent`) — se reaparecer, verificar link gerado com `email:` encodado |
 | Cron não envia recomendações | `CRON_SECRET` ausente na Vercel, professor sem refresh token válido (refazer login), ou todos em cooldown |
 | Chatbot responde "indisponível" | Nenhuma chave salva em Configurações e `GROQ_API_KEY` vazia |
+| Atividades do Classroom aparecem sem os bimestres/tópicos | O professor fez login antes do escopo `classroom.topics.readonly`: sair e entrar de novo como professor. Se ainda faltar, incluir o escopo na tela de consentimento OAuth do Google Cloud |
