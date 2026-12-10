@@ -2,7 +2,7 @@
 
 Sistema de recomendação com foco em **Autorregulação da Aprendizagem** para disciplinas que usam o Google Classroom. O app aplica o questionário MSLQ (pré/pós-teste), identifica os construtos abaixo do limite da turma e entrega recomendações de estratégias de estudo — pelo próprio app e/ou publicadas no Classroom — medindo depois se fizeram diferença.
 
-> O código ativo está em [`web/`](../web). Todo o resto na raiz do repositório é o protótipo legado em Streamlit, mantido apenas como referência.
+> O código ativo está em [`web/`](../web). O protótipo legado em Streamlit foi removido; ele continua disponível na tag git `antes-da-remocao`.
 
 ## Índice
 
