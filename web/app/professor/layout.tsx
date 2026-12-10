@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { getActiveCourse, listCoursesForTeacher } from "@/lib/professorData";
 import { AppShell } from "@/components/AppShell";
 import type { NavSection } from "@/components/SidebarNav";
+import type { TabGroup } from "@/components/SectionTabs";
 import { CourseSwitcher } from "@/components/CourseSwitcher";
 import { switchActiveCourse } from "@/app/actions/professor";
 
@@ -17,24 +18,39 @@ export default async function ProfessorLayout({ children }: { children: ReactNod
     {
       title: "Painéis",
       items: [
-        { href: "/professor/dashboard", icon: "📊", label: "Autorregulação da turma" },
+        { href: "/professor/dashboard", icon: "📊", label: "Visão geral" },
         { href: "/professor/dashboard-interacao", icon: "🤝", label: "Participação no Classroom" },
         { href: "/professor/dashboard-consolidado", icon: "🧭", label: "Antes × depois" },
       ],
     },
     {
-      title: "Turma e alunos",
+      title: "Turma",
       items: [
         { href: "/professor/alunos", icon: "👥", label: "Alunos" },
         { href: "/professor/enviar-sugestao", icon: "✉️", label: "Nova recomendação" },
-        { href: "/professor/turma", icon: "🏫", label: "Sincronizar turma" },
+        { href: "/professor/rodadas", icon: "📅", label: "Coleta", match: ["/professor/importar"] },
       ],
     },
     {
-      title: "Coleta",
+      title: "Ajustes",
       items: [
-        { href: "/professor/rodadas", icon: "📅", label: "Rodadas" },
-        { href: "/professor/importar", icon: "📥", label: "Importar planilha" },
+        { href: "/professor/configuracoes", icon: "⚙️", label: "Configurações", match: ["/professor/turma"] },
+      ],
+    },
+  ];
+
+  // Telas que antes eram itens soltos do menu e agora são abas de um item só.
+  const tabGroups: TabGroup[] = [
+    {
+      tabs: [
+        { href: "/professor/rodadas", label: "Rodadas" },
+        { href: "/professor/importar", label: "Importar planilha" },
+      ],
+    },
+    {
+      tabs: [
+        { href: "/professor/configuracoes", label: "Geral" },
+        { href: "/professor/turma", label: "Turmas do Classroom" },
       ],
     },
   ];
@@ -43,6 +59,7 @@ export default async function ProfessorLayout({ children }: { children: ReactNod
     <AppShell
       profile={profile}
       navSections={navSections}
+      tabGroups={tabGroups}
       courseName={course?.name}
       courseSwitcher={
         course && courses.length > 1 ? <CourseSwitcher courses={courses} activeId={course.id} action={switchActiveCourse} /> : null

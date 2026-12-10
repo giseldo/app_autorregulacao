@@ -30,7 +30,7 @@ export default async function StudySessionPage({ searchParams }: { searchParams:
   return (
     <>
       <div className="page-header">
-        <h2>Sessão de Estudo ⏱️</h2>
+        <h2>Estudar agora ⏱️</h2>
         <p>Defina uma intenção, estude com foco e termine recuperando o conteúdo sem consultar.</p>
       </div>
 

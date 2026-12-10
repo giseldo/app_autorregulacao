@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type NavItem = { href: string; icon: string; label: string; badge?: number };
+export type NavItem = {
+  href: string;
+  icon: string;
+  label: string;
+  badge?: number;
+  /** Outras rotas em que este item fica ativo — quando ele abre uma seção com
+   * abas (ex.: "Plano de estudo" cobre /aluno/metas e /aluno/desafios). */
+  match?: string[];
+};
 export type NavSection = { title: string; items: NavItem[] };
 
 /** O item ativo é o de href mais longo que casa com a rota atual. Sem isso,
@@ -11,10 +19,16 @@ export type NavSection = { title: string; items: NavItem[] };
  * "/aluno/provas/matematica". */
 function activeHref(pathname: string, sections: NavSection[]) {
   let best: string | null = null;
+  let bestLen = -1;
   for (const { items } of sections) {
-    for (const { href } of items) {
-      const matches = pathname === href || pathname.startsWith(`${href}/`);
-      if (matches && (!best || href.length > best.length)) best = href;
+    for (const { href, match = [] } of items) {
+      for (const prefix of [href, ...match]) {
+        const matches = pathname === prefix || pathname.startsWith(`${prefix}/`);
+        if (matches && prefix.length > bestLen) {
+          best = href;
+          bestLen = prefix.length;
+        }
+      }
     }
   }
   return best;

@@ -61,7 +61,7 @@ export default async function RodadasPage() {
             entra nela já marcado como pré-teste, pós-teste ou 3ª aplicação — que é o que alimenta a comparação
             pré × pós e os testes de significância do{" "}
             <Link href="/professor/dashboard-consolidado" style={{ color: "var(--primary)" }}>
-              Dashboard Consolidado
+              Antes × depois
             </Link>
             . Fora de uma rodada o aluno ainda pode responder, mas a resposta não fica marcada.
           </p>

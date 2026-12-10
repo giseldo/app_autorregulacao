@@ -18,7 +18,7 @@ export default async function EnviarSugestaoPage({
     return (
       <>
         <div className="page-header">
-          <h2>Enviar Recomendação ✉️</h2>
+          <h2>Nova recomendação ✉️</h2>
         </div>
         <div className="empty-state">
           <div className="icon">🏫</div>
@@ -69,7 +69,7 @@ export default async function EnviarSugestaoPage({
   return (
     <>
       <div className="page-header">
-        <h2>Enviar Recomendação ✉️</h2>
+        <h2>Nova recomendação ✉️</h2>
         <p>
           Turma: <strong>{course.name}</strong> — a recomendação é salva no app e publicada no Google Classroom.
         </p>

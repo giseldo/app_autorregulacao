@@ -16,7 +16,7 @@ export default async function TurmaPage() {
     <>
       <div className="page-header flex justify-between items-center" style={{ flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2>Turma 🏫</h2>
+          <h2>Turmas do Classroom 🏫</h2>
           <p>Sincronize sua turma do Google Classroom para carregar a lista de alunos.</p>
         </div>
         {courses && courses.length > 0 && (

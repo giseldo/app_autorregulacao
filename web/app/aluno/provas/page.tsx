@@ -43,7 +43,7 @@ export default async function ProvasDashboardPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Dashboard das Provas 📊</h2>
+          <h2>Desempenho nas provas 📊</h2>
           <p>Nota simples e proficiência estimada na escala SAEB — Ensino Médio.</p>
         </div>
         <div className="empty-state">
@@ -149,7 +149,7 @@ export default async function ProvasDashboardPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Dashboard das Provas 📊</h2>
+        <h2>Desempenho nas provas 📊</h2>
         <p>Nota simples e proficiência estimada na escala SAEB — Ensino Médio (3º ano).</p>
       </div>
 

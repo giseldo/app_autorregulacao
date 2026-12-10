@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 NeoAVA-ARA gives students and teachers a self-regulated-learning (autorregulação) dashboard integrated with Google Classroom, built around the MSLQ (Motivated Strategies for Learning Questionnaire — 44 items / 13 subscales). It supports Alana Viana Borges Neo's PhD research: the workflow is students apply the MSLQ (possibly more than once), the teacher sends recommendations targeting low-scoring constructs, and a later re-application shows whether the recommendation had an effect.
 
-**The active application is the Next.js app in [web/](web/).** It replaced the original Streamlit app, which was removed from the repo (recoverable from the git tag `antes-da-remocao`). Big Five was dropped when porting to the new app; only the MSLQ remains.
+**The active application is the Next.js app in [web/](web/).** It replaced the original Streamlit app, which was removed from the repo (recoverable from the git tag `antes-da-remocao`). Besides the MSLQ (the research instrument), students can also answer Big Five, Inteligências Múltiplas and two short exams (Matemática/Português, SAEB-style) — these are secondary and not part of the pré × pós analysis.
 
 ## Running the app (web/)
 
@@ -78,6 +78,8 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 
 **Supabase client split:** [lib/supabase/client.ts](web/lib/supabase/client.ts) (browser), [server.ts](web/lib/supabase/server.ts) (Server Components/Actions, cookie-bound, respects RLS), [admin.ts](web/lib/supabase/admin.ts) (service role, bypasses RLS, `server-only`). `lib/supabase/types.ts` hand-writes the `Database` type — **must use `type`, not `interface`**, for every row shape (interfaces don't structurally satisfy the `Record<string, unknown>` constraint `SupabaseClient<Database>` needs internally; using `interface` silently collapses every `Row`/`Insert`/`Update` to `never` with no error until you use the client). Regenerate with `supabase gen types typescript` once a live project exists, instead of hand-maintaining this if it drifts.
 
+**Navegação.** Os menus ficam em `app/professor/layout.tsx` e `app/aluno/layout.tsx`. Telas irmãs não viram itens soltos no menu: um item só (com `match` para as rotas extras, ver [SidebarNav.tsx](web/components/SidebarNav.tsx)) e abas no topo do conteúdo via `tabGroups` → [SectionTabs.tsx](web/components/SectionTabs.tsx), renderizado pelo `AppShell`. Grupos atuais: professor *Coleta* (rodadas + importar) e *Configurações* (geral + turmas do Classroom); aluno *Plano de estudo* (sessão + metas + desafios) e cada instrumento (responder + histórico), todos ligados ao hub `/aluno/questionarios`. O título `<h2>` de cada tela deve repetir o rótulo do menu/aba.
+
 ### Route map
 
 | Route | Who | Purpose |
@@ -85,6 +87,7 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 | `/login` | — | Google OAuth, role tabs |
 | `/sobre` | — | Página pública (sem login): o que é o sistema, ciclo de aplicação→recomendação→reaplicação, os 6 construtos (lidos de `ALL_CONSTRUCTS`), dados/privacidade e a pesquisa. Linkada a partir de `/login` |
 | `/auth/callback` | — | OAuth code exchange, profile/role/token upsert, roster reconciliation |
+| `/aluno/questionarios` | aluno | Hub: cada instrumento com status, “Responder” e “Ver resultado” |
 | `/aluno/questionario` | aluno | Fill the 44-item MSLQ |
 | `/aluno` | aluno | Minha Semana, agenda, lembretes e revisão com IA |
 | `/aluno/sessao`, `/aluno/sessao/[id]` | aluno | Preparar e concluir uma sessão guiada |

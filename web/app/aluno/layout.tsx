@@ -3,6 +3,7 @@ import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/AppShell";
 import type { NavSection } from "@/components/SidebarNav";
+import type { TabGroup } from "@/components/SectionTabs";
 import { CourseSwitcher } from "@/components/CourseSwitcher";
 import { switchActiveStudentCourse } from "@/app/actions/aluno";
 import { getActiveCourseForStudent, listCoursesForStudent } from "@/lib/studentData";
@@ -33,35 +34,78 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
       title: "Início",
       items: [
         { href: "/aluno", icon: "🏠", label: "Minha Semana", badge: journeyUnread || undefined },
-        { href: "/aluno/sala-de-aula", icon: "🎓", label: "Minhas Atividades" },
+        { href: "/aluno/sala-de-aula", icon: "🎓", label: "Minhas atividades" },
       ],
     },
     {
       title: "Estudar",
       items: [
-        { href: "/aluno/sessao", icon: "⏱️", label: "Estudar agora" },
+        {
+          href: "/aluno/sessao",
+          icon: "🎯",
+          label: "Plano de estudo",
+          match: ["/aluno/metas", "/aluno/desafios"],
+        },
         { href: "/aluno/sugestoes", icon: "💡", label: "Recomendações", badge: unread || undefined },
-        { href: "/aluno/metas", icon: "🎯", label: "Metas" },
-        { href: "/aluno/desafios", icon: "🧪", label: "Desafios" },
       ],
     },
     {
-      title: "Responder",
+      title: "Avaliar",
       items: [
-        { href: "/aluno/questionario", icon: "📝", label: "Autorregulação" },
-        { href: "/aluno/bigfive", icon: "🧠", label: "Personalidade (Big Five)" },
-        { href: "/aluno/inteligencias", icon: "🌟", label: "Inteligências Múltiplas" },
-        { href: "/aluno/provas/matematica", icon: "📐", label: "Matemática" },
-        { href: "/aluno/provas/portugues", icon: "📖", label: "Português" },
+        {
+          href: "/aluno/questionarios",
+          icon: "📝",
+          label: "Questionários e resultados",
+          match: [
+            "/aluno/questionario",
+            "/aluno/historico",
+            "/aluno/bigfive",
+            "/aluno/inteligencias",
+            "/aluno/provas",
+          ],
+        },
+      ],
+    },
+  ];
+
+  // Cada instrumento tem a tela de responder e a de resultado: viram duas abas
+  // de uma mesma seção, com volta para o hub /aluno/questionarios.
+  const backToHub = { href: "/aluno/questionarios", label: "Todos os questionários" };
+  const tabGroups: TabGroup[] = [
+    {
+      tabs: [
+        { href: "/aluno/sessao", label: "⏱️ Estudar agora" },
+        { href: "/aluno/metas", label: "🎯 Metas" },
+        { href: "/aluno/desafios", label: "🧪 Desafios" },
       ],
     },
     {
-      title: "Meus resultados",
-      items: [
-        { href: "/aluno/historico", icon: "📈", label: "Autorregulação" },
-        { href: "/aluno/bigfive/historico", icon: "📊", label: "Personalidade" },
-        { href: "/aluno/inteligencias/historico", icon: "📊", label: "Inteligências" },
-        { href: "/aluno/provas", icon: "📊", label: "Desempenho nas provas" },
+      back: backToHub,
+      tabs: [
+        { href: "/aluno/questionario", label: "Responder" },
+        { href: "/aluno/historico", label: "Histórico" },
+      ],
+    },
+    {
+      back: backToHub,
+      tabs: [
+        { href: "/aluno/bigfive", label: "Responder" },
+        { href: "/aluno/bigfive/historico", label: "Histórico" },
+      ],
+    },
+    {
+      back: backToHub,
+      tabs: [
+        { href: "/aluno/inteligencias", label: "Responder" },
+        { href: "/aluno/inteligencias/historico", label: "Histórico" },
+      ],
+    },
+    {
+      back: backToHub,
+      tabs: [
+        { href: "/aluno/provas", label: "Desempenho geral" },
+        { href: "/aluno/provas/matematica", label: "📐 Matemática" },
+        { href: "/aluno/provas/portugues", label: "📖 Português" },
       ],
     },
   ];
@@ -70,6 +114,7 @@ export default async function AlunoLayout({ children }: { children: ReactNode })
     <AppShell
       profile={profile}
       navSections={navSections}
+      tabGroups={tabGroups}
       courseName={course?.name}
       courseSwitcher={
         course && courses.length > 1 ? (

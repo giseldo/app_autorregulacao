@@ -70,7 +70,7 @@ export default async function DashboardInteracaoPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Dashboard Interação 🤝</h2>
+          <h2>Participação no Classroom 🤝</h2>
         </div>
         <div className="empty-state">
           <div className="icon">🏫</div>
@@ -144,7 +144,7 @@ export default async function DashboardInteracaoPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Dashboard Interação 🤝</h2>
+        <h2>Participação no Classroom 🤝</h2>
         <p>
           Turma: <strong>{course.name}</strong> — atividades, entregas e avisos direto do Google Classroom.
         </p>

@@ -37,7 +37,7 @@ export default async function DashboardPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Dashboard do Professor 📊</h2>
+          <h2>Visão geral 📊</h2>
           <p>Monitoramento da autorregulação da aprendizagem em tempo real.</p>
         </div>
         <div className="empty-state">
@@ -153,7 +153,7 @@ export default async function DashboardPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Dashboard do Professor 📊</h2>
+        <h2>Visão geral 📊</h2>
         <p>
           Turma: <strong>{course.name}</strong> — monitoramento da autorregulação da aprendizagem.
         </p>

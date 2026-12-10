@@ -5,6 +5,7 @@ import type { Profile } from "@/lib/supabase/types";
 import { SidebarNav, type NavSection } from "./SidebarNav";
 import { Chatbot } from "./Chatbot";
 import { SidebarFrame } from "./SidebarFrame";
+import { SectionTabs, type TabGroup } from "./SectionTabs";
 
 function initialsOf(name: string) {
   return name
@@ -20,6 +21,7 @@ export function AppShell({
   navSections,
   courseName,
   courseSwitcher,
+  tabGroups = [],
   children,
 }: {
   profile: Profile;
@@ -30,6 +32,8 @@ export function AppShell({
   /** Seletor de turma (só passado quando o professor tem mais de uma turma
    * sincronizada) — substitui o texto simples do nome da turma. */
   courseSwitcher?: ReactNode;
+  /** Abas no topo do conteúdo para as seções que agrupam várias telas. */
+  tabGroups?: TabGroup[];
   children: ReactNode;
 }) {
   const isTeacher = profile.role === "professor";
@@ -83,7 +87,10 @@ export function AppShell({
           </details>
         </div>
       </SidebarFrame>
-      <main className="main-content">{children}</main>
+      <main className="main-content">
+        <SectionTabs groups={tabGroups} />
+        {children}
+      </main>
       <Chatbot
         role={isTeacher ? "professor" : "aluno"}
         profileId={profile.id}

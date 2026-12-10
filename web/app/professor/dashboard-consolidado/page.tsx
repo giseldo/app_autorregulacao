@@ -49,7 +49,7 @@ export default async function DashboardConsolidadoPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Dashboard Consolidado 🧭</h2>
+          <h2>Antes × depois 🧭</h2>
           <p>Visão consolidada do questionário de autorregulação e das recomendações enviadas.</p>
         </div>
         <div className="empty-state">
@@ -159,7 +159,7 @@ export default async function DashboardConsolidadoPage() {
     <>
       <div className="page-header flex items-center justify-between" style={{ flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2>Dashboard Consolidado 🧭</h2>
+          <h2>Antes × depois 🧭</h2>
           <p>
             Turma: <strong>{course.name}</strong> — questionário de autorregulação (pré/pós) e recomendações
             enviadas, em um único painel.

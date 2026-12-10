@@ -46,7 +46,7 @@ export default async function HistoricoPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Meu Histórico 📈</h2>
+          <h2>Histórico — Autorregulação 📈</h2>
           <p>Acompanhe sua evolução nos construtos de motivação e estratégias de aprendizagem.</p>
         </div>
         <div className="empty-state">
@@ -126,7 +126,7 @@ export default async function HistoricoPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Meu Histórico 📈</h2>
+        <h2>Histórico — Autorregulação 📈</h2>
         <p>Acompanhe sua evolução no perfil de autorregulação da aprendizagem.</p>
       </div>
 

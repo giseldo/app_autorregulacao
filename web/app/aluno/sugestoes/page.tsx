@@ -52,7 +52,7 @@ export default async function SugestoesPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Recomendações Recebidas 💡</h2>
+        <h2>Recomendações 💡</h2>
         <p>Estratégias personalizadas de autorregulação da aprendizagem enviadas pelo professor.</p>
       </div>
 

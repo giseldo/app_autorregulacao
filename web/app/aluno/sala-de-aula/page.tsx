@@ -49,7 +49,7 @@ export default async function StudentClassroomDashboardPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Meu Google Sala de Aula 🎓</h2>
+          <h2>Minhas atividades 🎓</h2>
           <p>Acompanhe suas atividades e entregas em um só lugar.</p>
         </div>
         <div className="empty-state">
@@ -88,7 +88,7 @@ export default async function StudentClassroomDashboardPage() {
     <>
       <div className="page-header classroom-page-header">
         <div>
-          <h2>Meu Google Sala de Aula 🎓</h2>
+          <h2>Minhas atividades 🎓</h2>
           <p>
             Turma: <strong>{course.name}</strong> — seu progresso individual nas atividades do Classroom.
           </p>

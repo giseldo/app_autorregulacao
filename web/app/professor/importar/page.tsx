@@ -11,7 +11,7 @@ export default async function ImportarPage() {
     return (
       <>
         <div className="page-header">
-          <h2>Importar Questionário 📥</h2>
+          <h2>Importar planilha 📥</h2>
         </div>
         <div className="empty-state">
           <div className="icon">🏫</div>
@@ -30,7 +30,7 @@ export default async function ImportarPage() {
   return (
     <>
       <div className="page-header">
-        <h2>Importar Questionário 📥</h2>
+        <h2>Importar planilha 📥</h2>
         <p>
           Turma: <strong>{course.name}</strong> — carregue respostas coletadas fora do app (pré-teste,
           pós-teste ou uma 3ª aplicação), mesmo de alunos que ainda não fizeram login.
