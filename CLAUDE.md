@@ -96,7 +96,7 @@ Database schema/RLS/seed data live in [web/supabase/migrations/](web/supabase/mi
 | `/aluno/historico` | aluno | Radar + evolution charts, `ApplicationsComparison`, past applications |
 | `/aluno/sugestoes` | aluno | Recommendation inbox (marks read on view) |
 | `/professor/turma` | professor | Sync a Google Classroom course + roster |
-| `/professor/dashboard` | professor | Class KPIs, radar, at-risk list |
+| `/professor/dashboard` | professor | Visão geral: KPIs, lista única “Quem precisa de atenção” (`AttentionList`, com atalho Recomendar), resumo antes × depois, radar |
 | `/professor/alunos`, `/professor/alunos/[id]` | professor | Full roster table / one student's detail (mirrors the aluno histórico view) |
 | `/professor/enviar-sugestao` | professor | Compose a recommendation from a template or free text |
 | `/aluno/metas` | aluno | Criar metas de estudo e registrar check-ins de aderência |

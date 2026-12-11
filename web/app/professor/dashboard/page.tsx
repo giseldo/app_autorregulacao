@@ -6,7 +6,8 @@ import {
   getConstructTimeline,
   getProfessorAlerts,
 } from "@/lib/professorData";
-import { ALL_CONSTRUCTS } from "@/lib/mslq";
+import { ALL_CONSTRUCTS, weakestConstruct } from "@/lib/mslq";
+import { AttentionList, type AttentionItem } from "@/components/AttentionList";
 import { RadarChart } from "@/components/charts/RadarChart";
 import { BarChart } from "@/components/charts/BarChart";
 import { LineChart } from "@/components/charts/LineChart";
@@ -22,11 +23,6 @@ const PALETTE_DASHBOARD = [
 
 function initialsOf(name: string) {
   return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
-}
-
-function avg(values: (number | null | undefined)[]): number {
-  const nums = values.filter((v): v is number => v != null);
-  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
 }
 
 export default async function DashboardPage() {
@@ -65,6 +61,43 @@ export default async function DashboardPage() {
     : 0;
   const atRisk = withData.filter((s) => (s.overallScore ?? 0) < course.limite);
 
+  // Uma lista só: o aluno abaixo do limite e o aluno com alerta (queda, metas)
+  // são o mesmo aluno visto por critérios diferentes, então os motivos se juntam.
+  const attention = new Map<string, AttentionItem>();
+  const recipientOf = (s: (typeof students)[number]) => (s.profile ? s.profile.id : `email:${s.email}`);
+  const itemFor = (s: (typeof students)[number]): AttentionItem => {
+    const key = s.profile?.id ?? s.email;
+    let item = attention.get(key);
+    if (!item) {
+      const weakest = s.latest ? weakestConstruct(s.latest.scores, course.limite) : null;
+      item = {
+        key,
+        name: s.name,
+        profileHref: `/professor/alunos/${s.profile ? s.profile.id : `email:${encodeURIComponent(s.email)}`}`,
+        recipientId: recipientOf(s),
+        reasons: [],
+        weakest: weakest ? `${weakest.icon} ${weakest.label}` : null,
+      };
+      attention.set(key, item);
+    }
+    return item;
+  };
+  for (const s of atRisk) {
+    itemFor(s).reasons.push({
+      severity: "alta",
+      text: `Média geral ${(s.overallScore ?? 0).toFixed(1)}, abaixo do limite (${course.limite}).`,
+    });
+  }
+  for (const a of alertas) {
+    const s = students.find((x) => x.profile?.id === a.studentId);
+    if (!s) continue;
+    itemFor(s).reasons.push({ severity: a.severity, text: a.detail });
+  }
+  const attentionItems = [...attention.values()].sort((a, b) => {
+    const weight = (i: AttentionItem) => i.reasons.filter((r) => r.severity === "alta").length * 10 + i.reasons.length;
+    return weight(b) - weight(a) || a.name.localeCompare(b.name, "pt-BR");
+  });
+
   // O perfil de autorregulação não é uma foto única: já foram enviadas duas
   // medidas (pré-teste, antes da recomendação, e pós-teste, depois) — aqui
   // isolamos quem respondeu as duas pra mostrar se a turma evoluiu ou não.
@@ -77,33 +110,6 @@ export default async function DashboardPage() {
   const melhoraram = evolucao.filter((e) => e.diff > THRESHOLD);
   const pioraram = evolucao.filter((e) => e.diff < -THRESHOLD);
   const estaveis = evolucao.length - melhoraram.length - pioraram.length;
-
-  const prePosBarData = {
-    labels: ALL_CONSTRUCTS.map((c) => `${c.icon} ${c.label}`),
-    datasets: [
-      {
-        label: "Pré-teste",
-        data: ALL_CONSTRUCTS.map((c) =>
-          Number(avg(withBothRounds.map((s) => s.byRound.pre!.scores[c.constructo])).toFixed(2))
-        ),
-        backgroundColor: "#94A3B8CC",
-        borderRadius: 6,
-      },
-      {
-        label: "Pós-teste",
-        data: ALL_CONSTRUCTS.map((c) =>
-          Number(avg(withBothRounds.map((s) => s.byRound.pos!.scores[c.constructo])).toFixed(2))
-        ),
-        backgroundColor: "#4F46E5CC",
-        borderRadius: 6,
-      },
-    ],
-  };
-  const prePosBarOptions = {
-    indexAxis: "y" as const,
-    scales: { x: { min: 1, max: 7, ticks: { stepSize: 1 } } },
-    plugins: { legend: { position: "bottom" as const } },
-  };
 
   const radarData = {
     labels: ALL_CONSTRUCTS.map((c) => c.label),
@@ -181,12 +187,12 @@ export default async function DashboardPage() {
         <div className="stat-card">
           <div className="stat-icon" style={{ background: "#FEF2F2" }}>⚠️</div>
           <div className="stat-content">
-            <div className="label">Em risco</div>
-            <div className="value" style={{ color: atRisk.length > 0 ? "var(--danger)" : "var(--secondary)" }}>
-              {atRisk.length}
+            <div className="label">Precisam de atenção</div>
+            <div className="value" style={{ color: attentionItems.length > 0 ? "var(--danger)" : "var(--secondary)" }}>
+              {attentionItems.length}
             </div>
-            <div className={`delta ${atRisk.length > 0 ? "delta-down" : "delta-up"}`}>
-              {atRisk.length > 0 ? "Precisam de atenção" : "Todos satisfatórios"}
+            <div className={`delta ${attentionItems.length > 0 ? "delta-down" : "delta-up"}`}>
+              {attentionItems.length > 0 ? "Veja a lista abaixo" : "Tudo em ordem"}
             </div>
           </div>
         </div>
@@ -195,80 +201,42 @@ export default async function DashboardPage() {
           <div className="stat-content">
             <div className="label">Limite configurado</div>
             <div className="value">{course.limite}</div>
-            <div className="delta text-muted">ajuste em Turma</div>
+            <div className="delta text-muted">ajuste em Configurações › Turmas do Classroom</div>
           </div>
         </div>
       </div>
 
-      {atRisk.length > 0 && (
-        <div className="alert alert-warning mb-4">
-          <span>⚠️</span>
-          <div>
-            <strong>Alunos que precisam de atenção:</strong> {atRisk.map((s) => s.name).join(", ")}.
-            Considere enviar recomendações personalizadas.
-          </div>
-        </div>
-      )}
-
-      {alertas.length > 0 && (
-        <div className="card mb-4" style={{ borderLeft: "4px solid var(--danger)" }}>
-          <div className="card-header">
-            <h3>Sinais de atenção 🚨</h3>
-            <span className="text-xs text-muted">{alertas.length} alerta(s)</span>
-          </div>
-          <div className="card-body">
-            {alertas.map((a, i) => (
-              <Link
-                key={`${a.studentId}-${a.type}-${i}`}
-                href={`/professor/alunos/${a.studentId}`}
-                className="history-item"
-                style={{ display: "block", color: "inherit", textDecoration: "none" }}
-              >
-                <div className="history-date">
-                  {a.severity === "alta" ? "🔴" : "🟡"}{" "}
-                  {a.type === "queda" ? "Queda de escore" : "Metas abandonadas"}
-                </div>
-                <div>
-                  <div className="text-sm font-semibold">{a.name}</div>
-                  <div className="text-xs text-muted">{a.detail}</div>
-                </div>
-              </Link>
-            ))}
-            <p className="text-xs text-muted mt-3">
-              Queda = escore geral caiu mais de 0,5 ponto entre as duas aplicações mais recentes. Metas = duas ou
-              mais metas encerradas como abandonadas. Clique para abrir o perfil do aluno.
-            </p>
-          </div>
-        </div>
-      )}
+      <AttentionList items={attentionItems} />
 
       <div className="card mb-4">
         <div className="card-header">
-          <h3>Antes × Depois — Evolução da turma (Pré-teste → Pós-teste)</h3>
-          <span className="text-xs text-muted">{withBothRounds.length} aluno(s) com as duas medidas</span>
+          <h3>Antes × depois 🧭</h3>
+          <Link href="/professor/dashboard-consolidado" className="btn btn-secondary btn-sm">
+            Ver análise completa
+          </Link>
         </div>
         <div className="card-body">
           {withBothRounds.length === 0 ? (
             <p className="text-sm text-muted">
-              Ainda não há alunos com pré-teste e pós-teste registrados para comparar a evolução.
+              Ainda não há alunos com pré-teste e pós-teste para comparar. Abra uma rodada em{" "}
+              <Link href="/professor/rodadas" style={{ color: "var(--primary)" }}>
+                Coleta
+              </Link>{" "}
+              para marcar as respostas.
             </p>
           ) : (
-            <>
-              <div className="flex gap-4 mb-4" style={{ flexWrap: "wrap" }}>
-                <div className="delta delta-up" style={{ fontSize: 13 }}>
-                  🔺 {melhoraram.length} melhoraram
-                </div>
-                <div className="delta delta-down" style={{ fontSize: 13 }}>
-                  🔻 {pioraram.length} pioraram
-                </div>
-                <div className="delta text-muted" style={{ fontSize: 13 }}>
-                  ▪️ {estaveis} estáveis
-                </div>
+            <div className="flex gap-4" style={{ flexWrap: "wrap" }}>
+              <div className="delta delta-up" style={{ fontSize: 13 }}>
+                🔺 {melhoraram.length} melhoraram
               </div>
-              <div className="chart-container" style={{ height: 320 }}>
-                <BarChart data={prePosBarData} options={prePosBarOptions} />
+              <div className="delta delta-down" style={{ fontSize: 13 }}>
+                🔻 {pioraram.length} pioraram
               </div>
-            </>
+              <div className="delta text-muted" style={{ fontSize: 13 }}>
+                ▪️ {estaveis} estáveis
+              </div>
+              <span className="text-xs text-muted">de {withBothRounds.length} aluno(s) com as duas medidas</span>
+            </div>
           )}
         </div>
       </div>

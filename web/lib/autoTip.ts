@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { scoreConstructs, ALL_CONSTRUCTS } from "@/lib/mslq";
+import { scoreConstructs, weakestConstruct } from "@/lib/mslq";
 import { getTeacherAccessToken, createCourseWorkMaterial, GoogleTokenMissingError } from "@/lib/google/classroom";
 import { formatRecommendationText } from "@/lib/recommendationText";
 import type { Course, MslqAnswer, MslqApplication, MslqQuestion, Profile } from "@/lib/supabase/types";
@@ -18,20 +18,6 @@ export interface AutoTipResult {
   /** aluno sem necessidade (score ok), sem aplicação ainda, ou em cooldown */
   skipped: number;
   errors: string[];
-}
-
-/** Para um aluno, o construto mais abaixo do limite na aplicação mais
- * recente — null se nenhum construto estiver abaixo (nada a recomendar). */
-function lowestConstruct(
-  scores: Record<string, number>,
-  limite: number
-): { constructo: string; invertido?: boolean } | null {
-  const below = ALL_CONSTRUCTS.map((c) => ({ c, v: scores[c.constructo] }))
-    .filter((x): x is { c: (typeof ALL_CONSTRUCTS)[number]; v: number } => x.v != null)
-    .filter((x) => (x.c.invertido ? x.v >= limite : x.v < limite))
-    .sort((a, b) => (a.c.invertido ? b.v - a.v : a.v - b.v));
-
-  return below.length > 0 ? below[0].c : null;
 }
 
 /** Roda a recomendação automática para UMA turma: olha a aplicação mais recente de
@@ -100,7 +86,7 @@ export async function runAutoTipForCourse(courseId: string): Promise<AutoTipResu
       if (a.application_id === last.id) answersMap[a.id_questao] = a.valor;
     }
     const scores = scoreConstructs((questions as MslqQuestion[] | null) ?? [], answersMap);
-    const target = lowestConstruct(scores, course.limite);
+    const target = weakestConstruct(scores, course.limite);
 
     if (!target || cooldownSet.has(`${student.id}::${target.constructo}`)) {
       result.skipped++;

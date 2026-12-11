@@ -84,6 +84,17 @@ export function scoreConstructs(
   return result;
 }
 
+/** O construto mais abaixo do limite numa aplicação — null se nenhum estiver
+ * abaixo (nada a recomendar). Usado pela recomendação automática e pela lista
+ * de atenção do dashboard, para os dois apontarem para o mesmo construto. */
+export function weakestConstruct(scores: Record<string, number>, limite: number): ConstructDef | null {
+  const below = ALL_CONSTRUCTS.map((c) => ({ c, v: scores[c.constructo] }))
+    .filter((x): x is { c: ConstructDef; v: number } => x.v != null)
+    .filter((x) => (x.c.invertido ? x.v >= limite : x.v < limite))
+    .sort((a, b) => (a.c.invertido ? b.v - a.v : a.v - b.v));
+  return below.length > 0 ? below[0].c : null;
+}
+
 /** Réplica o critério do Streamlit: score >= limite é "alto"; para o construto
  * invertido (Ansiedade), o sentido bom/ruim é trocado. */
 export function statusFor(score: number, limite: number, invertido = false): "high" | "low" {
